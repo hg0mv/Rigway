@@ -4,9 +4,13 @@ Márkafüggetlen rádió-központ: a rádió CAT-vezérlését megosztja minden 
 
 ![Rigway webes felület](docs/kepernyokep.png)
 
-Egyetlen Go szolgáltatás, ami fogja a rádiót, és két dolgot ad:
+Egyetlen Go szolgáltatás, ami fogja a rádiót, és ezeket adja:
 
 1. **CAT-kaput** (rigctld-kompatibilis TCP, alapból a 4532-es porton): ehhez egyszerre több program csatlakozhat (WSJT-X, logprogramok, Flrig helyett bármi, ami „Hamlib NET rigctl”-t tud). A frekvencia és üzemmód parancsok átmennek, a **PTT viszont a központon keresztül**: egyszerre csak egy kliens adhat, és ha az adó kliens adás közben lecsatlakozik, a központ azonnal elengedi a PTT-t.
+
+   Mellette még két kapu fut, ugyanazzal a közös PTT-zárral:
+   - **Flrig-kapu** (XML-RPC, 12345-ös port): a programok úgy látják, mintha Flrig futna. Fldigi, illetve minden program, ami a Hamlib „FLRig” modelljét használja.
+   - **TCI-kapu** (WebSocket, 50001-es port): a TCI vezérlő része (frekvencia, üzemmód, PTT). JTDX, MSHV, Log4OM, N1MM+ és más TCI-képes programok. A TCI-n át hang egyelőre nem megy, ahhoz továbbra is hangkártya kell.
 2. **Böngészős VFO-t** (alapból http://localhost:8080): frekvencia, hangolás (gombok, egérgörgő, kHz-beírás), sávgombok FT8 frekvenciákkal, üzemmód, S-méter, PTT (gomb vagy szóköz nyomva tartva). Ha a böngésző kapcsolata adás közben megszakad, a PTT elenged.
 
 3. **Hangot és vízesést a böngészőben** (1. fázis): a rádió vételi hangja szól a böngészőben, alatta vízesés (0–6 kHz), és PTT alatt a böngésző mikrofonja megy a rádióba. A mikrofon hangja **csak akkor** hagyja el a böngészőt és csak akkor jut a rádióba, ha éppen az a böngésző adás alatt tartja a PTT-t.
@@ -74,6 +78,14 @@ A parancssori kapcsolók (`-model`, `-device`, `-speed`, `-audio-device`) továb
 
 Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:4532`, PTT method = **CAT**. Ugyanígy állítható be bármely más program, és egyszerre is futhatnak.
 
+### Fldigi és más Flrig-kliensek
+
+Fldigiben: Configure → Rig Control → **flrig**, cím `127.0.0.1`, port `12345`. Hamlib-alapú programokban (pl. WSJT-X) Rig = **FLRig FLRig**, Network Server = `localhost:12345`. Ha egy Flrig-kliens adás közben elhallgat (30 mp-ig nem kérdez), a központ elengedi a PTT-t.
+
+### TCI-kliensek
+
+A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gépének címe). Ha a TCI-kliens adás közben bont, a PTT elenged.
+
 ## Kapcsolók
 
 | Kapcsoló | Alapérték | Jelentés |
@@ -84,6 +96,8 @@ Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:453
 | `-ptt-type` | RIG | PTT módja: RIG (CAT), DTR, RTS, NONE |
 | `-backend` | – | meglévő rigctld címe; ekkor nem indul saját |
 | `-cat` | :4532 | CAT-kapu címe |
+| `-flrig` | :12345 | Flrig-kapu címe; üres = ki |
+| `-tci` | :50001 | TCI-kapu címe; üres = ki |
 | `-http` | :8080 | webes felület címe |
 | `-max-tx` | 3m | adási időkorlát, 0 = nincs |
 | `-poll` | 250ms | lekérdezési időköz |
@@ -100,12 +114,12 @@ Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:453
 go test ./...
 ```
 
-Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telepítve van): két CAT-kliens egyszerre, PTT-ütközés elutasítása (`RPRT -9`), lecsatlakozáskori PTT-elengedés, adási időkorlát.
+Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telepítve van): két CAT-kliens egyszerre, PTT-ütközés elutasítása (`RPRT -9`), lecsatlakozáskori PTT-elengedés, adási időkorlát. A Flrig-kaput a Hamlib saját FLRig-kliense (`rigctl -m 4`) is végigpróbálja, a TCI-kaput két egyszerre csatlakozó WebSocket-kliens.
 
 ## Felépítés
 
 - `rig/` – rigctld-kliens (kiterjesztett válaszprotokoll, újracsatlakozás) és a saját rigctld indítása
-- `hub/` – állapot-lekérdezés, PTT-döntőbíró, CAT-kapu
+- `hub/` – állapot-lekérdezés, PTT-döntőbíró, CAT-, Flrig- és TCI-kapu
 - `config/` – a mentett beállítás
 - `setup/` – a varázsló adatai: Hamlib rádiólista, soros portok
 - `deploy/` – Linux-telepítő és systemd-szolgáltatás
@@ -116,7 +130,8 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 
 - A hang egyelőre tömörítetlen 12 kHz-es PCM WebSocketen (kb. 190 kbit/s irányonként), ami otthoni hálózatra elég. Az internetes távoli eléréshez a 2. fázisban Opus-tömörítés és WebRTC-relé jön.
 - Nincs hitelesítés: a helyi hálózaton bárki vezérelheti és átállíthatja. **Csak megbízható otthoni hálózaton futtasd**, ne tedd ki az internetre.
-- A CAT-kapu a PTT-n kívül minden parancsot átenged; a Flrig- és TCI-kapu később jön.
+- A CAT-kapu a PTT-n kívül minden parancsot átenged.
+- A Flrig- és a TCI-kapu csak az A VFO-t kezeli (osztott üzem nincs), a TCI-n nincs hang- és IQ-folyam. Valódi kliensekkel (fldigi, JTDX) még nincs kipróbálva.
 - A CAT, a PTT és a védelem Yaesu FT-891-en ki van próbálva; a hang még nincs valódi rádión tesztelve.
 
 ## Licenc
