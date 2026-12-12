@@ -27,11 +27,13 @@ import (
 	"github.com/hg0mv/Rigway/config"
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/rig"
+	"github.com/hg0mv/Rigway/setup"
 	"github.com/hg0mv/Rigway/web"
 )
 
 type options struct {
 	backend, catAddr, configPath, rigctl string
+	flrigAddr, tciAddr                   string
 	intPort                              int
 	maxTX, poll                          time.Duration
 }
@@ -53,6 +55,8 @@ func main() {
 	flag.StringVar(&o.backend, "backend", "", "meglévő rigctld címe (pl. 127.0.0.1:4532); ha megadod, nem indul saját")
 	flag.IntVar(&o.intPort, "internal-port", 4534, "a saját rigctld belső portja")
 	flag.StringVar(&o.catAddr, "cat", ":4532", "CAT-kapu címe (rigctld-kompatibilis)")
+	flag.StringVar(&o.flrigAddr, "flrig", ":12345", "Flrig-kapu címe (XML-RPC, fldigi és a Hamlib FLRig modellje); üres = kikapcsolva")
+	flag.StringVar(&o.tciAddr, "tci", ":50001", "TCI-kapu címe (WebSocket, JTDX, MSHV, Log4OM); üres = kikapcsolva")
 	flag.DurationVar(&o.maxTX, "max-tx", 3*time.Minute, "adási időkorlát (0 = nincs)")
 	flag.DurationVar(&o.poll, "poll", 250*time.Millisecond, "lekérdezési időköz")
 	flag.StringVar(&o.rigctl, "rigctld", "rigctld", "a rigctld program útvonala")
@@ -117,7 +121,9 @@ func main() {
 			log.Fatal(err)
 		}
 	}()
-	log.Printf("webes felület: http://localhost%s", *httpAddr)
+	if _, p, err := net.SplitHostPort(*httpAddr); err == nil {
+		log.Printf("webes felület: http://localhost:%s", p)
+	}
 
 	for ctx.Err() == nil {
 		saved, err := config.Load(o.configPath)
@@ -237,6 +243,28 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		log.Printf("CAT-kapu: %s (WSJT-X-ben: Hamlib NET rigctl, cím: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
 	}
 
+	xcvr := rigName(o.rigctl, st.Model)
+	if o.flrigAddr != "" {
+		if ln, err := listenRetry(o.flrigAddr); err != nil {
+			log.Printf("Flrig-kapu: %v", err)
+		} else {
+			cleanup = append(cleanup, func() { ln.Close() })
+			gw := &hub.FlrigGateway{Hub: h, Xcvr: xcvr}
+			go func() { _ = gw.Serve(ln) }()
+			log.Printf("Flrig-kapu: %s (fldigiben: flrig, port %s; WSJT-X-ben: FLRig FLRig, localhost:%s)", ln.Addr(), portOf(ln.Addr()), portOf(ln.Addr()))
+		}
+	}
+	if o.tciAddr != "" {
+		if ln, err := listenRetry(o.tciAddr); err != nil {
+			log.Printf("TCI-kapu: %v", err)
+		} else {
+			cleanup = append(cleanup, func() { ln.Close() })
+			gw := &hub.TCIGateway{Hub: h, Device: xcvr}
+			go func() { _ = gw.Serve(ln) }()
+			log.Printf("TCI-kapu: %s (a kliensben: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
+		}
+	}
+
 	var eng *audio.Engine
 	if st.AudioDevice != "" {
 		var dev audio.Device
@@ -262,6 +290,21 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	current.Store(web.Handler(h, eng, wiz))
 	<-rctx.Done()
+}
+
+// rigName is the radio's name from Hamlib's list, for the gateways that
+// report it ("Rigway" if unknown, e.g. with -backend).
+func rigName(rigctl string, model int) string {
+	if model > 0 {
+		if rigs, err := setup.Rigs(rigctl); err == nil {
+			for _, r := range rigs {
+				if r.Model == model {
+					return r.Mfg + " " + r.Name
+				}
+			}
+		}
+	}
+	return "Rigway"
 }
 
 // handlerSlot holds the web handler of the running station.
