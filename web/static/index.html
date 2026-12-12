@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigway</title>
+<style>
+  :root { --bg:#0f1418; --panel:#182027; --line:#2a353f; --ink:#e6edf2; --quiet:#8b9aa6; --accent:#3fa9f5; --tx:#e5484d; --ok:#46a758; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display:grid; gap:12px; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:18px; margin:0; font-weight:600; }
+  .status { font-size:13px; color:var(--quiet); display:flex; gap:12px; align-items:center; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--tx); display:inline-block; }
+  .dot.on { background:var(--ok); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .freq { font-variant-numeric: tabular-nums; font-size: clamp(36px, 9vw, 64px); font-weight:600; letter-spacing:1px; text-align:center; }
+  .freq small { font-size: .4em; color:var(--quiet); margin-left:6px; }
+  .modeline { text-align:center; color:var(--quiet); font-size:14px; margin-top:4px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .row.center { justify-content:center; }
+  button, select, input { font: inherit; color:var(--ink); background:#22303a; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  button:hover { border-color: var(--accent); }
+  button.sel { background: var(--accent); color:#04121c; border-color:var(--accent); }
+  input { width: 140px; }
+  .label { font-size:12px; color:var(--quiet); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+  .meter { height:14px; background:#0b1014; border-radius:7px; overflow:hidden; border:1px solid var(--line); }
+  .meter > div { height:100%; width:0; background: linear-gradient(90deg, var(--ok), #c9c93a 70%, var(--tx)); transition: width .2s; }
+  .meterscale { position:relative; height:16px; font-size:11px; color:var(--quiet); margin-top:4px; }
+  .meterscale span { position:absolute; transform:translateX(-50%); }
+  .meterscale span:first-child { transform:none; } .meterscale span:last-child { transform:translateX(-100%); }
+  #ptt { width:100%; padding:22px; font-size:20px; font-weight:600; user-select:none; touch-action:none; }
+  #ptt.tx { background: var(--tx); border-color: var(--tx); color:#fff; }
+  #msg { min-height: 18px; font-size:13px; color: var(--tx); text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rigway</h1>
+    <div class="status"><span><span id="conn" class="dot"></span> <span id="conntext">Nincs kapcsolat</span></span><span id="cat">CAT-kliensek: 0</span></div>
+  </header>
+
+  <section class="panel">
+    <div class="freq" id="freq">–<small>MHz</small></div>
+    <div class="modeline" id="modeline">–</div>
+  </section>
+
+  <section class="panel">
+    <div class="label">Hangolás</div>
+    <div class="row center">
+      <button data-step="-1000">−1 kHz</button>
+      <button data-step="-s" aria-label="Le a lépésközzel">−</button>
+      <select id="step" aria-label="Lépésköz">
+        <option value="10">10 Hz</option><option value="100" selected>100 Hz</option>
+        <option value="1000">1 kHz</option><option value="5000">5 kHz</option><option value="10000">10 kHz</option>
+      </select>
+      <button data-step="s" aria-label="Fel a lépésközzel">+</button>
+      <button data-step="1000">+1 kHz</button>
+    </div>
+    <div class="row center" style="margin-top:10px">
+      <input id="khz" type="text" inputmode="decimal" placeholder="kHz, pl. 14074">
+      <button id="go">Ugrás</button>
+    </div>
+    <p style="font-size:12px;color:var(--quiet);text-align:center;margin:8px 0 0">Egérgörgővel a frekvencián is hangolhatsz a kiválasztott lépésközzel.</p>
+  </section>
+
+  <section class="panel">
+    <div class="label">Sáv (FT8 frekvenciák)</div>
+    <div class="row" id="bands"></div>
+    <div class="label" style="margin-top:12px">Üzemmód</div>
+    <div class="row" id="modes"></div>
+  </section>
+
+  <section class="panel">
+    <div class="label">S-méter</div>
+    <div class="meter"><div id="smeter"></div></div>
+    <div class="meterscale" id="mscale"></div>
+  </section>
+
+  <section class="panel">
+    <button id="ptt">PTT – tartsd nyomva (vagy a szóközt)</button>
+    <div id="msg"></div>
+  </section>
+</main>
+<script>
+const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+const $ = s => document.querySelector(s);
+const bands = [["160m",1840000],["80m",3573000],["40m",7074000],["30m",10136000],["20m",14074000],["17m",18100000],["15m",21074000],["12m",24915000],["10m",28074000],["6m",50313000],["2m",144174000]];
+const modes = [["USB",0],["LSB",0],["CW",500],["PKTUSB",3000],["AM",0],["FM",0]];
+let state = {};
+// S-meter scale: dB relative to S9, 6 dB per S-unit, shown from -54 dB to +60 dB.
+const sPct = db => Math.max(0, Math.min(100, (db + 54) / 114 * 100));
+for (const [t, db] of [["S1",-48],["S3",-36],["S5",-24],["S7",-12],["S9",0],["+20",20],["+40",40],["+60",60]]) {
+  const e = document.createElement('span'); e.textContent = t; e.style.left = sPct(db) + '%'; $('#mscale').append(e);
+}
+
+function fmtFreq(hz) {
+  const mhz = Math.floor(hz / 1e6), khz = Math.floor(hz / 1e3) % 1000, h = hz % 1000;
+  return `${mhz}.${String(khz).padStart(3,'0')}.${String(h).padStart(3,'0')}`;
+}
+function msg(t) { $('#msg').textContent = t || ''; if (t) setTimeout(() => { if ($('#msg').textContent === t) $('#msg').textContent = ''; }, 4000); }
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+  if (!r.ok) { const t = (await r.text()).trim(); msg(t || r.statusText); return false; }
+  return true;
+}
+const setFreq = hz => post('/api/freq', { hz: Math.round(hz) });
+
+for (const [name, hz] of bands) {
+  const b = document.createElement('button'); b.textContent = name; b.onclick = () => setFreq(hz); $('#bands').append(b);
+}
+for (const [m, pb] of modes) {
+  const b = document.createElement('button'); b.textContent = m; b.dataset.mode = m;
+  b.onclick = () => post('/api/mode', { mode: m, passband: pb }); $('#modes').append(b);
+}
+function stepOf(v) { const s = Number($('#step').value); return v === 's' ? s : v === '-s' ? -s : Number(v); }
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => state.freq && setFreq(state.freq + stepOf(b.dataset.step)));
+$('#freq').addEventListener('wheel', e => { e.preventDefault(); if (!state.freq) return; const s = Number($('#step').value); setFreq(state.freq + (e.deltaY < 0 ? s : -s)); }, { passive: false });
+function go() { const v = parseFloat($('#khz').value.replace(',', '.')); if (!isNaN(v)) setFreq(v * 1000); }
+$('#go').onclick = go; $('#khz').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+
+// PTT: hold the button or the space bar.
+let keyed = false;
+async function ptt(on) {
+  if (on === keyed) return;
+  keyed = on;
+  const ok = await post('/api/ptt', { id, on });
+  if (!ok && on) keyed = false;
+}
+const pttBtn = $('#ptt');
+pttBtn.addEventListener('pointerdown', e => { pttBtn.setPointerCapture(e.pointerId); ptt(true); });
+['pointerup', 'pointercancel'].forEach(ev => pttBtn.addEventListener(ev, () => ptt(false)));
+document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT' && !e.repeat) { e.preventDefault(); ptt(true); } });
+document.addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); ptt(false); } });
+window.addEventListener('blur', () => ptt(false));
+
+function render(s) {
+  state = s;
+  $('#conn').classList.toggle('on', s.connected);
+  $('#conntext').textContent = s.connected ? 'Rádió csatlakoztatva' : ('Nincs kapcsolat' + (s.error ? ': ' + s.error : ''));
+  $('#cat').textContent = 'CAT-kliensek: ' + s.catClients;
+  if (s.freq) $('#freq').innerHTML = fmtFreq(s.freq) + '<small>MHz</small>';
+  $('#modeline').textContent = s.mode ? `${s.mode}${s.passband ? ' · ' + s.passband + ' Hz' : ''}` : '–';
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('sel', b.dataset.mode === s.mode));
+  const pct = s.strength === undefined ? 0 : sPct(s.strength);
+  $('#smeter').style.width = pct + '%';
+  pttBtn.classList.toggle('tx', s.ptt);
+  const mine = s.pttOwner === 'web:' + id;
+  pttBtn.textContent = s.ptt ? (mine ? 'ADÁS – engedd el a vételhez' : `Adás folyik (${s.pttOwner || 'rádió'})`) : 'PTT – tartsd nyomva (vagy a szóközt)';
+}
+
+function connect() {
+  const es = new EventSource('/api/events?id=' + encodeURIComponent(id));
+  es.onmessage = e => render(JSON.parse(e.data));
+  es.onerror = () => { render({ ...state, connected: false, error: 'a szerver nem érhető el' }); };
+}
+connect();
+</script>
+</body>
+</html>
