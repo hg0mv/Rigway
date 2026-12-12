@@ -1,4 +1,4 @@
-# Rigway – 0. fázis prototípus
+# Rigway – prototípus
 
 Márkafüggetlen rádió-központ: a rádió CAT-vezérlését megosztja minden programmal, és böngészőből kezelhetővé teszi.
 
@@ -9,11 +9,34 @@ Egyetlen Go szolgáltatás, ami fogja a rádiót, és két dolgot ad:
 1. **CAT-kaput** (rigctld-kompatibilis TCP, alapból a 4532-es porton): ehhez egyszerre több program csatlakozhat (WSJT-X, logprogramok, Flrig helyett bármi, ami „Hamlib NET rigctl”-t tud). A frekvencia és üzemmód parancsok átmennek, a **PTT viszont a központon keresztül**: egyszerre csak egy kliens adhat, és ha az adó kliens adás közben lecsatlakozik, a központ azonnal elengedi a PTT-t.
 2. **Böngészős VFO-t** (alapból http://localhost:8080): frekvencia, hangolás (gombok, egérgörgő, kHz-beírás), sávgombok FT8 frekvenciákkal, üzemmód, S-méter, PTT (gomb vagy szóköz nyomva tartva). Ha a böngésző kapcsolata adás közben megszakad, a PTT elenged.
 
+3. **Hangot és vízesést a böngészőben** (1. fázis): a rádió vételi hangja szól a böngészőben, alatta vízesés (0–6 kHz), és PTT alatt a böngésző mikrofonja megy a rádióba. A mikrofon hangja **csak akkor** hagyja el a böngészőt és csak akkor jut a rádióba, ha éppen az a böngésző adás alatt tartja a PTT-t.
+
 Védelem: adási időkorlát (alapból 3 perc, `-max-tx`).
+
+### Hang beállítása
+
+A rádió USB-s hangkártyáját név alapján választod ki. Előbb listázd ki az eszközöket:
+
+```sh
+./rigway -list-audio
+```
+
+Az FT-891 (és a legtöbb Yaesu/Icom) hangkártyája általában „USB Audio CODEC” néven jelenik meg:
+
+```sh
+./rigway -model 1036 -device /dev/ttyUSB0 -speed 38400 -audio-device "USB Audio CODEC"
+```
+
+Rádió nélküli próbához: `-audio-device test` (1 kHz-es teszthang és egy mozgó második hang).
+
+A böngészők a mikrofont csak HTTPS-en vagy `localhost`-on engedik. Ezért a Rigway a 8443-as porton HTTPS-t is ad egy saját aláírású tanúsítvánnyal. Másik gépről vagy telefonról a `https://<a-gép-címe>:8443` címet nyisd meg, és az első alkalommal fogadd el a tanúsítványt.
+
+**FT-891 tipp:** SSB-adásnál a rádió csak akkor veszi az USB-n érkező hangot, ha a menüben az SSB mikrofonforrás (SSB MIC SELECT) REAR értékre van állítva; a pontos menüpontot a kézikönyv írja le. A hangszinteket a rádió USB-szint menüpontjai és a számítógép hangkeverője állítják.
 
 ## Követelmények
 
 - Go 1.22+
+- C-fordító a hangkártya-támogatáshoz (Linux: `sudo apt install build-essential`; Windows: MinGW-w64, pl. az MSYS2-ből; macOS: `xcode-select --install`). Enélkül is lefordul (`CGO_ENABLED=0`), csak hang nélkül.
 - Hamlib (`rigctld`): Debian/Ubuntu/Raspberry Pi OS: `sudo apt install libhamlib-utils`, Windows/macOS: hamlib.github.io
 
 ## Indítás
@@ -47,6 +70,10 @@ Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:453
 | `-http` | :8080 | webes felület címe |
 | `-max-tx` | 3m | adási időkorlát, 0 = nincs |
 | `-poll` | 250ms | lekérdezési időköz |
+| `-audio-device` | – | hangeszköz nevének része; `test` = teszthang; üres = nincs hang |
+| `-list-audio` | – | hangeszközök listázása |
+| `-https` | :8443 | HTTPS cím (mikrofonhoz); üres = ki |
+| `-cert-dir` | ~/.config/rigway | saját aláírású tanúsítvány helye |
 
 ## Tesztek
 
@@ -60,14 +87,15 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 
 - `rig/` – rigctld-kliens (kiterjesztett válaszprotokoll, újracsatlakozás) és a saját rigctld indítása
 - `hub/` – állapot-lekérdezés, PTT-döntőbíró, CAT-kapu
-- `web/` – HTTP API (JSON + Server-Sent Events) és a beágyazott felület
+- `audio/` – hangkártya (miniaudio), 48↔12 kHz FIR-átalakítás, teszthang
+- `web/` – HTTP API (JSON + Server-Sent Events), hang WebSocketen, HTTPS-tanúsítvány és a beágyazott felület
 
 ## Ismert korlátok (0. fázis)
 
-- Nincs még hang (WebRTC) és távoli elérés (relé): ezek az 1. és 2. fázisban jönnek.
+- A hang egyelőre tömörítetlen 12 kHz-es PCM WebSocketen (kb. 190 kbit/s irányonként), ami otthoni hálózatra elég. Az internetes távoli eléréshez a 2. fázisban Opus-tömörítés és WebRTC-relé jön.
 - Nincs hitelesítés: **csak megbízható helyi hálózaton futtasd**, ne tedd ki az internetre.
 - A CAT-kapu a PTT-n kívül minden parancsot átenged; a Flrig- és TCI-kapu később jön.
-- Valódi rádión még nincs kipróbálva; az első teszt a Yaesu.
+- A CAT, a PTT és a védelem Yaesu FT-891-en ki van próbálva; a hang még nincs valódi rádión tesztelve.
 
 ## Licenc
 

@@ -7,15 +7,19 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"flag"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
+	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/rig"
 	"github.com/hg0mv/Rigway/web"
@@ -33,8 +37,28 @@ func main() {
 		httpAddr = flag.String("http", ":8080", "webes felület címe")
 		maxTX    = flag.Duration("max-tx", 3*time.Minute, "adási időkorlát (0 = nincs)")
 		poll     = flag.Duration("poll", 250*time.Millisecond, "lekérdezési időköz")
+		audioDev = flag.String("audio-device", "", "hangeszköz nevének része, pl. \"USB Audio CODEC\"; \"test\" = teszthang; üres = nincs hang")
+		listAud  = flag.Bool("list-audio", false, "hangeszközök listázása és kilépés")
+		httpsAdr = flag.String("https", ":8443", "HTTPS cím (a mikrofonhoz kell, ha nem localhostról nyitod); üres = kikapcsolva")
+		certDir  = flag.String("cert-dir", defaultCertDir(), "a saját aláírású tanúsítvány helye")
 	)
 	flag.Parse()
+
+	if *listAud {
+		capt, play, err := audio.ListDevices()
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Felvevő eszközök (a rádió vételi hangja):")
+		for _, n := range capt {
+			fmt.Println("  " + n)
+		}
+		fmt.Println("Lejátszó eszközök (a rádió adási hangja):")
+		for _, n := range play {
+			fmt.Println("  " + n)
+		}
+		return
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -64,7 +88,43 @@ func main() {
 	go func() { _ = gw.Serve(ln) }()
 	log.Printf("CAT-kapu: %s (WSJT-X-ben: Hamlib NET rigctl, cím: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
 
-	srv := &http.Server{Addr: *httpAddr, Handler: web.Handler(h), ReadHeaderTimeout: 5 * time.Second}
+	var eng *audio.Engine
+	if *audioDev != "" {
+		var dev audio.Device
+		if *audioDev == "test" {
+			dev = audio.NewToneDevice()
+		} else {
+			sc, err := audio.OpenSoundCard(*audioDev)
+			if err != nil {
+				log.Fatalf("hang: %v", err)
+			}
+			dev = sc
+		}
+		eng = audio.NewEngine(dev)
+		if err := eng.Start(); err != nil {
+			log.Fatalf("hang: %v", err)
+		}
+		defer eng.Close()
+		log.Printf("hang bekapcsolva: %s", *audioDev)
+	}
+
+	handler := web.Handler(h, eng)
+	srv := &http.Server{Addr: *httpAddr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	var tlsSrv *http.Server
+	if *httpsAdr != "" {
+		cert, err := web.LoadOrCreateCert(*certDir)
+		if err != nil {
+			log.Fatalf("tanúsítvány: %v", err)
+		}
+		tlsSrv = &http.Server{Addr: *httpsAdr, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
+			TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+		go func() {
+			if err := tlsSrv.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
+				log.Printf("HTTPS: %v", err)
+			}
+		}()
+		log.Printf("HTTPS: https://<ennek-a-gépnek-a-címe>%s (saját aláírású tanúsítvány, a böngésző egyszer rákérdez)", *httpsAdr)
+	}
 	go func() {
 		<-ctx.Done()
 		ln.Close()
@@ -72,11 +132,21 @@ func main() {
 		defer c()
 		_ = h.ReleasePTT(h.PTTOwner())
 		_ = srv.Shutdown(sctx)
+		if tlsSrv != nil {
+			_ = tlsSrv.Shutdown(sctx)
+		}
 	}()
 	log.Printf("webes felület: http://localhost%s", *httpAddr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}
+}
+
+func defaultCertDir() string {
+	if d, err := os.UserConfigDir(); err == nil {
+		return filepath.Join(d, "rigway")
+	}
+	return "rigway-cert"
 }
 
 func portOf(a net.Addr) string {
