@@ -4,7 +4,7 @@ package audio
 
 import (
 	"fmt"
-	"strings"
+	"log"
 	"sync"
 
 	"github.com/gen2brain/malgo"
@@ -64,22 +64,27 @@ func OpenSoundCard(match string) (*SoundCard, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		for _, i := range infos {
-			if strings.Contains(strings.ToLower(i.Name()), strings.ToLower(match)) {
-				id := i.ID
-				return &id, i.Name(), nil
-			}
+		names := make([]string, len(infos))
+		for n, i := range infos {
+			names[n] = i.Name()
 		}
-		return nil, "", fmt.Errorf("nincs %q nevű hangeszköz (lista: -list-audio)", match)
+		n := pickDevice(names, match)
+		if n < 0 {
+			return nil, "", fmt.Errorf("nincs %q nevű hangeszköz (lista: -list-audio)", match)
+		}
+		id := infos[n].ID
+		return &id, infos[n].Name(), nil
 	}
-	if sc.capID, _, err = find(malgo.Capture); err != nil {
+	var capName, playName string
+	if sc.capID, capName, err = find(malgo.Capture); err != nil {
 		sc.Close()
 		return nil, err
 	}
-	if sc.playID, _, err = find(malgo.Playback); err != nil {
+	if sc.playID, playName, err = find(malgo.Playback); err != nil {
 		sc.Close()
 		return nil, err
 	}
+	log.Printf("hang: vétel innen: %q, adás ide: %q", capName, playName)
 	return sc, nil
 }
 

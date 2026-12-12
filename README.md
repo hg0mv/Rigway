@@ -21,7 +21,7 @@ A rádió USB-s hangkártyáját név alapján választod ki. Előbb listázd ki
 ./rigway -list-audio
 ```
 
-Az FT-891 (és a legtöbb Yaesu/Icom) hangkártyája általában „USB Audio CODEC” néven jelenik meg:
+A beépített USB-hangkártyák általában „USB Audio CODEC” vagy „PCM2902 Audio Codec” néven jelennek meg. Elég a név egy részét megadni. A „Monitor of …” kezdetű bejegyzéseket a Rigway kihagyja, mert azok csak a lejátszott hangot hurkolják vissza.
 
 ```sh
 ./rigway -model 1036 -device /dev/ttyUSB0 -speed 38400 -audio-device "USB Audio CODEC"

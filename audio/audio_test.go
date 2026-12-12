@@ -88,3 +88,20 @@ func TestEngineFansOut(t *testing.T) {
 		t.Fatalf("played %d", dev.Played())
 	}
 }
+
+func TestPickDeviceSkipsMonitor(t *testing.T) {
+	capture := []string{
+		"Monitor of PCM2902 Audio Codec Analóg sztereó",
+		"PCM2902 Audio Codec Analóg monó",
+		"Family 17h/19h HD Audio Controller Digital Microphone",
+	}
+	if got := pickDevice(capture, "pcm2902"); got != 1 {
+		t.Fatalf("picked %d, want 1 (the real codec input)", got)
+	}
+	if got := pickDevice([]string{"Monitor of X"}, "x"); got != 0 {
+		t.Fatalf("monitor-only match: got %d, want 0", got)
+	}
+	if got := pickDevice(capture, "nope"); got != -1 {
+		t.Fatalf("no match: got %d", got)
+	}
+}
