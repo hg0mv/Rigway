@@ -71,6 +71,22 @@ func (h *Hub) Subscribe() (<-chan State, func()) {
 	}
 }
 
+// Close ends every subscription, so open browser streams reconnect to
+// whatever replaces this hub.
+func (h *Hub) Close() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for ch := range h.subs {
+		delete(h.subs, ch)
+		close(ch)
+	}
+}
+
+// SetError marks the hub as not connected, with a reason shown in the UI.
+func (h *Hub) SetError(msg string) {
+	h.update(func(s *State) { s.Connected = false; s.Error = msg })
+}
+
 // update applies f to the state and notifies subscribers if it changed.
 func (h *Hub) update(f func(s *State)) {
 	h.mu.Lock()

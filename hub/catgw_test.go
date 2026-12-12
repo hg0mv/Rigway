@@ -75,11 +75,12 @@ func TestGatewayWithDummyRig(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, addr, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: freePort(t)})
+	d, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: freePort(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cmd.Process.Kill()
+	defer d.Stop()
+	addr := d.Addr
 
 	h := New(rig.NewClient(addr))
 	go h.Run(ctx, 50*time.Millisecond)
@@ -139,11 +140,12 @@ func TestTXTimeLimit(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cmd, addr, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: freePort(t)})
+	d, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: freePort(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cmd.Process.Kill()
+	defer d.Stop()
+	addr := d.Addr
 	h := New(rig.NewClient(addr))
 	h.MaxTX = 200 * time.Millisecond
 	go h.Run(ctx, 50*time.Millisecond)

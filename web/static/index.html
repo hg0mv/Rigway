@@ -47,7 +47,7 @@
 <main>
   <header>
     <h1>Rigway</h1>
-    <div class="status"><span><span id="conn" class="dot"></span> <span id="conntext">Nincs kapcsolat</span></span><span id="cat">CAT-kliensek: 0</span></div>
+    <div class="status"><span><span id="conn" class="dot"></span> <span id="conntext">Nincs kapcsolat</span></span><span id="cat">CAT-kliensek: 0</span><a href="/setup.html" style="color:var(--accent)">Beállítás</a></div>
   </header>
 
   <section class="panel">
@@ -235,9 +235,10 @@ for (let k = 0; k <= 6; k++) {
 }
 
 fetch('/api/info').then(r => r.json()).then(info => {
+  if (info.needsSetup) { location.href = '/setup.html'; return; }
   if (!info.audio) {
     $('#audiobtn').disabled = true; $('#mic').disabled = true;
-    $('#audionote').textContent = 'A hang ki van kapcsolva. Indítsd a Rigway-t az -audio-device kapcsolóval (lásd README).';
+    $('#audionote').textContent = 'A hang ki van kapcsolva. A Beállítás oldalon választhatsz hangkártyát.';
   } else if (!window.isSecureContext) {
     $('#mic').disabled = true;
     $('#audionote').textContent = 'A mikrofonhoz HTTPS kell: nyisd meg a https://' + location.hostname + ':8443 címet.';

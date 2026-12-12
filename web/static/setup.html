@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigway – beállítás</title>
+<style>
+  :root { --bg:#0f1418; --panel:#182027; --line:#2a353f; --ink:#e6edf2; --quiet:#8b9aa6; --accent:#3fa9f5; --bad:#e5484d; --ok:#46a758; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display:grid; gap:12px; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:18px; margin:0; font-weight:600; }
+  h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
+  h2 .n { display:inline-block; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#04121c; text-align:center; line-height:22px; font-size:13px; margin-right:6px; }
+  a { color: var(--accent); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  button, select, input { font: inherit; color:var(--ink); background:#22303a; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  button.primary { background: var(--accent); color:#04121c; border-color: var(--accent); font-weight:600; }
+  button:disabled { opacity:.5; }
+  input[type=search], select, input[type=text] { width:100%; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  label { font-size:12px; color:var(--quiet); display:block; margin-bottom:4px; }
+  #rigs { max-height: 240px; overflow:auto; margin-top:8px; border:1px solid var(--line); border-radius:8px; }
+  #rigs div { padding:7px 10px; cursor:pointer; border-bottom:1px solid var(--line); font-size:14px; }
+  #rigs div:hover { background:#22303a; }
+  #rigs div.sel { background: var(--accent); color:#04121c; }
+  #rigs small { color: var(--quiet); }
+  #rigs div.sel small { color:#04121c; }
+  .hint { font-size:12px; color:var(--quiet); margin:8px 0 0; }
+  #result { font-size:14px; min-height:20px; }
+  #result.ok { color: var(--ok); } #result.bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Rigway – beállítás</h1><a href="/">Vissza a vezérlőhöz</a></header>
+  <p id="intro" class="hint" style="margin:0"></p>
+
+  <section class="panel">
+    <h2><span class="n">1</span>Rádió</h2>
+    <input id="rigsearch" type="search" placeholder="Keresés gyártóra vagy típusra, pl. FT-891, IC-7300, TS-590">
+    <div id="rigs"></div>
+    <p class="hint" id="rigsel">Nincs kiválasztva.</p>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">2</span>Csatlakozás</h2>
+    <label for="port">Soros port (CAT)</label>
+    <div class="row"><select id="port"></select><button id="refresh" title="Újrakeresés">↻</button></div>
+    <input id="portmanual" type="text" placeholder="Saját útvonal, pl. /dev/ttyUSB0 vagy COM3" style="margin-top:8px; display:none">
+    <p class="hint" id="porthint">Két portos rádióknál (pl. Yaesu FT-891/FT-991A: „Enhanced” és „Standard”) a CAT az első, Linuxon az „if00” végű.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="speed">Sebesség (baud)</label><select id="speed"></select></div>
+      <div><label for="ptt">PTT</label>
+        <select id="ptt"><option value="RIG">CAT-parancs (ajánlott)</option><option value="DTR">DTR vonal</option><option value="RTS">RTS vonal</option><option value="NONE">Nincs PTT</option></select></div>
+    </div>
+    <p class="hint" id="speedhint"></p>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">3</span>Hang</h2>
+    <label for="audio">A rádió USB-hangkártyája</label>
+    <select id="audio"></select>
+    <p class="hint" id="audiohint">Általában „USB Audio CODEC” vagy „PCM2902” a neve.</p>
+  </section>
+
+  <section class="panel">
+    <div class="row"><button id="save" class="primary" disabled>Mentés és csatlakozás</button><span id="result"></span></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const SPEEDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+let rigs = [], chosen = null, station = {};
+
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error((await r.text()).trim()); return r.json(); }
+
+function renderRigs() {
+  const q = $('#rigsearch').value.trim().toLowerCase().replace(/[\s-]/g, '');
+  const list = rigs.filter(r => !q || (r.mfg + r.name + r.model).toLowerCase().replace(/[\s-]/g, '').includes(q)).slice(0, 80);
+  const box = $('#rigs'); box.innerHTML = '';
+  for (const r of list) {
+    const d = document.createElement('div');
+    d.innerHTML = `${r.mfg} ${r.name} <small>· ${r.model}${r.status !== 'Stable' ? ' · ' + r.status : ''}</small>`;
+    if (chosen && chosen.model === r.model) d.className = 'sel';
+    d.onclick = () => choose(r);
+    box.append(d);
+  }
+}
+
+async function choose(r) {
+  chosen = r; renderRigs();
+  $('#rigsel').textContent = `Kiválasztva: ${r.mfg} ${r.name} (Hamlib ${r.model})`;
+  const noPort = r.model === 1 || r.model === 2;
+  $('#port').disabled = noPort;
+  let caps = {};
+  try { caps = await getJSON('/api/setup/caps?model=' + r.model); } catch {}
+  const sp = $('#speed'); sp.innerHTML = '';
+  const opts = SPEEDS.filter(s => !caps.maxSpeed || (s >= caps.minSpeed && s <= caps.maxSpeed));
+  for (const s of opts) sp.append(new Option(s, s));
+  const want = station.model === r.model && station.speed ? station.speed : (caps.maxSpeed || 38400);
+  sp.value = opts.includes(want) ? want : opts[opts.length - 1];
+  $('#speedhint').textContent = caps.maxSpeed
+    ? `A Hamlib szerint ez a rádió ${caps.minSpeed}–${caps.maxSpeed} baudot tud. A rádió menüjében (CAT RATE) is ugyanezt állítsd be.`
+    : 'A rádió menüjében (CAT RATE) is ugyanezt állítsd be.';
+  $('#save').disabled = false;
+}
+
+async function loadPorts() {
+  const ports = await getJSON('/api/setup/ports').catch(() => []);
+  const sel = $('#port'); sel.innerHTML = '';
+  for (const p of ports) sel.append(new Option(p.label, p.path));
+  sel.append(new Option('Egyéb (kézzel megadom)…', '__manual'));
+  if (station.device) {
+    if (![...sel.options].some(o => o.value === station.device)) { sel.value = '__manual'; $('#portmanual').value = station.device; }
+    else sel.value = station.device;
+  }
+  $('#portmanual').style.display = sel.value === '__manual' ? 'block' : 'none';
+}
+$('#port').onchange = () => { $('#portmanual').style.display = $('#port').value === '__manual' ? 'block' : 'none'; };
+$('#refresh').onclick = loadPorts;
+
+async function loadAudio(available) {
+  const sel = $('#audio'); sel.innerHTML = '';
+  sel.append(new Option('Nincs hang', ''));
+  sel.append(new Option('Teszthang (rádió nélküli próba)', 'test'));
+  if (!available) { $('#audiohint').textContent = 'Ez a Rigway hangkártya-támogatás nélkül készült (C-fordító nélkül fordítva).'; }
+  else {
+    const a = await getJSON('/api/setup/audio').catch(() => ({ capture: [] }));
+    for (const n of a.capture.filter(n => !/^monitor of /i.test(n))) sel.append(new Option(n, n));
+  }
+  if ([...sel.options].some(o => o.value === station.audioDevice)) sel.value = station.audioDevice;
+  else if (station.audioDevice) { sel.append(new Option(station.audioDevice + ' (mentett)', station.audioDevice)); sel.value = station.audioDevice; }
+}
+
+$('#rigsearch').oninput = renderRigs;
+
+$('#save').onclick = async () => {
+  if (!chosen) return;
+  const port = $('#port').value === '__manual' ? $('#portmanual').value.trim() : $('#port').value;
+  const body = { model: chosen.model, device: (chosen.model === 1 || chosen.model === 2) ? '' : port, speed: Number($('#speed').value) || 0, pttType: $('#ptt').value, audioDevice: $('#audio').value };
+  const res = $('#result'); res.className = ''; res.textContent = 'Mentés…';
+  $('#save').disabled = true;
+  const r = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { res.className = 'bad'; res.textContent = (await r.text()).trim(); $('#save').disabled = false; return; }
+  res.textContent = 'Csatlakozás a rádióhoz…';
+  const until = Date.now() + 15000; let last = {};
+  while (Date.now() < until) {
+    await new Promise(ok => setTimeout(ok, 700));
+    try { last = await getJSON('/api/state'); } catch { continue; }
+    if (last.connected) {
+      res.className = 'ok'; res.innerHTML = `Kész, a rádió válaszol (${(last.freq / 1e6).toFixed(3)} MHz). <a href="/">Tovább a vezérlőhöz</a>`;
+      $('#save').disabled = false; return;
+    }
+  }
+  res.className = 'bad';
+  res.textContent = 'A rádió nem válaszol' + (last.error ? ': ' + last.error : '') + '. Ellenőrizd a portot, a sebességet és a rádió CAT RATE menüjét.';
+  $('#save').disabled = false;
+};
+
+(async () => {
+  const s = await getJSON('/api/setup');
+  station = s.station || {};
+  $('#intro').textContent = s.needsSetup ? 'Üdv! Három lépésben beállítjuk a rádiót. A beállítás elmentődik, legközelebb nem kell újra megadni.' : 'A mentett beállítás módosítása. Mentés után a Rigway újracsatlakozik a rádióhoz.';
+  if (station.pttType) $('#ptt').value = station.pttType;
+  await Promise.all([loadPorts(), loadAudio(s.audioAvailable)]);
+  try { rigs = await getJSON('/api/setup/rigs'); } catch (e) { $('#rigs').textContent = e.message; return; }
+  renderRigs();
+  const cur = rigs.find(r => r.model === station.model);
+  if (cur) { $('#rigsearch').value = cur.name; renderRigs(); choose(cur); }
+})();
+</script>
+</body>
+</html>

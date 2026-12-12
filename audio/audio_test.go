@@ -101,6 +101,10 @@ func TestPickDeviceSkipsMonitor(t *testing.T) {
 	if got := pickDevice([]string{"Monitor of X"}, "x"); got != 0 {
 		t.Fatalf("monitor-only match: got %d, want 0", got)
 	}
+	playback := []string{"PCM2902 Audio Codec Analóg sztereó", "Family 17h/19h HD Audio Controller Speaker + Headphones"}
+	if got := pickDevice(playback, "PCM2902 Audio Codec Analóg monó"); got != 0 {
+		t.Fatalf("full capture name on playback side: got %d, want 0", got)
+	}
 	if got := pickDevice(capture, "nope"); got != -1 {
 		t.Fatalf("no match: got %d", got)
 	}
