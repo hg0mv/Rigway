@@ -25,16 +25,20 @@ var modes = map[string]bool{"USB": true, "LSB": true, "CW": true, "CWR": true, "
 	"RTTY": true, "RTTYR": true, "PKTUSB": true, "PKTLSB": true, "PKTFM": true}
 
 // Handler returns the HTTP handler for the UI and API.
-// eng may be nil when audio is disabled.
-func Handler(h *hub.Hub, eng *audio.Engine) http.Handler {
+// eng may be nil when audio is disabled; st may be nil when the setup
+// wizard is not offered (tests).
+func Handler(h *hub.Hub, eng *audio.Engine, st *Setup) http.Handler {
 	mux := http.NewServeMux()
+	if st != nil {
+		st.register(mux)
+	}
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 
 	mux.HandleFunc("GET /api/audio", audioHandler(h, eng))
 
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"audio": eng != nil, "audioRate": audio.Rate})
+		writeJSON(w, map[string]any{"audio": eng != nil, "audioRate": audio.Rate, "needsSetup": st != nil && st.NeedsSetup})
 	})
 
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {

@@ -15,7 +15,7 @@ Védelem: adási időkorlát (alapból 3 perc, `-max-tx`).
 
 ### Hang beállítása
 
-A rádió USB-s hangkártyáját név alapján választod ki. Előbb listázd ki az eszközöket:
+A hangkártyát legegyszerűbb a varázslóban kiválasztani. Parancssorból is megy, név alapján; előbb listázd ki az eszközöket:
 
 ```sh
 ./rigway -list-audio
@@ -39,19 +39,36 @@ A böngészők a mikrofont csak HTTPS-en vagy `localhost`-on engedik. Ezért a R
 - C-fordító a hangkártya-támogatáshoz (Linux: `sudo apt install build-essential`; Windows: MinGW-w64, pl. az MSYS2-ből; macOS: `xcode-select --install`). Enélkül is lefordul (`CGO_ENABLED=0`), csak hang nélkül.
 - Hamlib (`rigctld`): Debian/Ubuntu/Raspberry Pi OS: `sudo apt install libhamlib-utils`, Windows/macOS: hamlib.github.io
 
-## Indítás
+## Telepítés és első indítás
+
+**Linux / Raspberry Pi (ajánlott):**
+
+```sh
+git clone https://github.com/hg0mv/Rigway.git
+cd Rigway
+./deploy/install-linux.sh
+```
+
+A szkript felteszi a szükséges csomagokat, lefordítja a programot, és rendszerszolgáltatásként elindítja, így bekapcsolás után magától fut.
+
+**Kézzel (bármely rendszeren):**
 
 ```sh
 go build -o rigway .
-
-# próba rádió nélkül (Hamlib dummy):
-./rigway -model 1
-
-# Yaesu példa (a modellszámot a `rigctl -l` listából vedd):
-./rigway -model 1035 -device /dev/ttyUSB0 -speed 38400
+./rigway
 ```
 
-Ha már fut egy rigctld, a központ azt is használhatja: `-backend 127.0.0.1:4533`.
+Ezután nyisd meg a http://localhost:8080 címet. Az első indításkor a **beállítóvarázsló** jelenik meg:
+
+1. **Rádió:** keresd meg a típust (pl. „FT-891”).
+2. **Csatlakozás:** válaszd ki a soros portot. A sebességet a Hamlib alapján felajánlja; a rádió CAT RATE menüjében is ugyanezt állítsd be.
+3. **Hang:** válaszd ki a rádió USB-hangkártyáját.
+
+![Beállítóvarázsló](docs/varazslo.png)
+
+A beállítás a `~/.config/rigway/config.json` fájlba kerül. Később a felület jobb felső sarkában lévő **Beállítás** linkkel módosíthatod, és a Rigway a program újraindítása nélkül újracsatlakozik.
+
+A parancssori kapcsolók (`-model`, `-device`, `-speed`, `-audio-device`) továbbra is működnek, és felülírják a mentett beállítást, például rádió nélküli próbához: `./rigway -model 1 -audio-device test`.
 
 ### WSJT-X beállítása
 
@@ -61,7 +78,7 @@ Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:453
 
 | Kapcsoló | Alapérték | Jelentés |
 | --- | --- | --- |
-| `-model` | 1 | Hamlib modellszám (1 = dummy) |
+| `-model` | – | Hamlib modellszám (1 = dummy); felülírja a mentett beállítást |
 | `-device` | – | soros eszköz (Windows: `COM3`) |
 | `-speed` | 0 | soros sebesség |
 | `-ptt-type` | RIG | PTT módja: RIG (CAT), DTR, RTS, NONE |
@@ -70,6 +87,8 @@ Settings → Radio: Rig = **Hamlib NET rigctl**, Network Server = `localhost:453
 | `-http` | :8080 | webes felület címe |
 | `-max-tx` | 3m | adási időkorlát, 0 = nincs |
 | `-poll` | 250ms | lekérdezési időköz |
+| `-config` | ~/.config/rigway/config.json | a beállításfájl helye |
+| `-rigctld` | rigctld | a rigctld program útvonala |
 | `-audio-device` | – | hangeszköz nevének része; `test` = teszthang; üres = nincs hang |
 | `-list-audio` | – | hangeszközök listázása |
 | `-https` | :8443 | HTTPS cím (mikrofonhoz); üres = ki |
@@ -87,13 +106,16 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 
 - `rig/` – rigctld-kliens (kiterjesztett válaszprotokoll, újracsatlakozás) és a saját rigctld indítása
 - `hub/` – állapot-lekérdezés, PTT-döntőbíró, CAT-kapu
+- `config/` – a mentett beállítás
+- `setup/` – a varázsló adatai: Hamlib rádiólista, soros portok
+- `deploy/` – Linux-telepítő és systemd-szolgáltatás
 - `audio/` – hangkártya (miniaudio), 48↔12 kHz FIR-átalakítás, teszthang
 - `web/` – HTTP API (JSON + Server-Sent Events), hang WebSocketen, HTTPS-tanúsítvány és a beágyazott felület
 
 ## Ismert korlátok (0. fázis)
 
 - A hang egyelőre tömörítetlen 12 kHz-es PCM WebSocketen (kb. 190 kbit/s irányonként), ami otthoni hálózatra elég. Az internetes távoli eléréshez a 2. fázisban Opus-tömörítés és WebRTC-relé jön.
-- Nincs hitelesítés: **csak megbízható helyi hálózaton futtasd**, ne tedd ki az internetre.
+- Nincs hitelesítés: a helyi hálózaton bárki vezérelheti és átállíthatja. **Csak megbízható otthoni hálózaton futtasd**, ne tedd ki az internetre.
 - A CAT-kapu a PTT-n kívül minden parancsot átenged; a Flrig- és TCI-kapu később jön.
 - A CAT, a PTT és a védelem Yaesu FT-891-en ki van próbálva; a hang még nincs valódi rádión tesztelve.
 

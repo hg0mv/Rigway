@@ -25,11 +25,12 @@ func TestAudioOnlyTransmitsWithPTT(t *testing.T) {
 	l, _ := net.Listen("tcp", "127.0.0.1:0")
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
-	cmd, addr, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: port})
+	d, err := rig.StartDaemon(ctx, rig.DaemonConfig{Model: 1, PTTType: "RIG", Port: port})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cmd.Process.Kill()
+	defer d.Stop()
+	addr := d.Addr
 	h := hub.New(rig.NewClient(addr))
 
 	dev := audio.NewToneDevice()
@@ -38,7 +39,7 @@ func TestAudioOnlyTransmitsWithPTT(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer eng.Close()
-	srv := httptest.NewServer(Handler(h, eng))
+	srv := httptest.NewServer(Handler(h, eng, nil))
 	defer srv.Close()
 
 	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/api/audio?id=tester", nil)

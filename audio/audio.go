@@ -38,7 +38,17 @@ func NewEngine(dev Device) *Engine {
 }
 
 func (e *Engine) Start() error { return e.dev.Start(e.broadcast) }
-func (e *Engine) Close()       { e.dev.Close() }
+
+// Close stops the device and ends every subscription.
+func (e *Engine) Close() {
+	e.dev.Close()
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for ch := range e.subs {
+		delete(e.subs, ch)
+		close(ch)
+	}
+}
 
 // Transmit sends TX audio to the radio.
 func (e *Engine) Transmit(s []int16) { e.dev.Play(s) }
