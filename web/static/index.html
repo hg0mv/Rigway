@@ -33,6 +33,14 @@
   #ptt { width:100%; padding:22px; font-size:20px; font-weight:600; user-select:none; touch-action:none; }
   #ptt.tx { background: var(--tx); border-color: var(--tx); color:#fff; }
   #msg { min-height: 18px; font-size:13px; color: var(--tx); text-align:center; }
+  #wf { width:100%; height:180px; display:block; background:#05080a; border-radius:6px; image-rendering: pixelated; }
+  .wfscale { position:relative; height:16px; font-size:11px; color:var(--quiet); margin-top:4px; }
+  .wfscale span { position:absolute; transform:translateX(-50%); }
+  .note { font-size:12px; color:var(--quiet); margin:8px 0 0; }
+  label.check { display:flex; gap:6px; align-items:center; font-size:14px; }
+  input[type=range] { width:140px; padding:0; }
+  input[type=checkbox] { width:auto; }
+  .wfscale span, .meterscale span { white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -77,6 +85,18 @@
     <div class="label">S-méter</div>
     <div class="meter"><div id="smeter"></div></div>
     <div class="meterscale" id="mscale"></div>
+  </section>
+
+  <section class="panel" id="audiopanel">
+    <div class="label">Hang és vízesés</div>
+    <div class="row">
+      <button id="audiobtn">Hang bekapcsolása</button>
+      <label class="check">Hangerő <input id="vol" type="range" min="0" max="2" step="0.05" value="1"></label>
+      <label class="check"><input id="mic" type="checkbox"> Mikrofon adáskor</label>
+    </div>
+    <canvas id="wf" width="512" height="180" style="margin-top:10px"></canvas>
+    <div class="wfscale" id="wfscale"></div>
+    <p class="note" id="audionote"></p>
   </section>
 
   <section class="panel">
@@ -158,6 +178,144 @@ function connect() {
   es.onerror = () => { render({ ...state, connected: false, error: 'a szerver nem érhető el' }); };
 }
 connect();
+
+// ---- Audio: RX playback, waterfall, TX microphone ------------------------
+const RATE = 12000;
+const workletSrc = `
+class RxPlayer extends AudioWorkletProcessor {
+  constructor() {
+    super(); this.q = []; this.cur = null; this.pos = 0; this.buffered = 0; this.started = false;
+    this.port.onmessage = e => {
+      this.q.push(e.data); this.buffered += e.data.length;
+      while (this.buffered > ${RATE} * 0.5 && this.q.length > 1) { this.buffered -= this.q.shift().length; } // cap latency
+    };
+  }
+  process(_, outputs) {
+    const out = outputs[0][0];
+    if (!this.started) { if (this.buffered < ${RATE} * 0.08) { out.fill(0); return true; } this.started = true; }
+    for (let i = 0; i < out.length; i++) {
+      if (!this.cur || this.pos >= this.cur.length) {
+        this.cur = this.q.shift(); this.pos = 0;
+        if (!this.cur) { out.fill(0, i); this.started = false; break; }
+        this.buffered -= this.cur.length;
+      }
+      out[i] = this.cur[this.pos++];
+    }
+    return true;
+  }
+}
+registerProcessor('rx-player', RxPlayer);
+class MicCapture extends AudioWorkletProcessor {
+  constructor() { super(); this.ratio = sampleRate / ${RATE}; this.phase = 0; this.acc = 0; this.cnt = 0; this.buf = new Float32Array(${RATE / 50}); this.n = 0; }
+  process(inputs) {
+    const inp = inputs[0][0];
+    if (!inp) return true;
+    for (let i = 0; i < inp.length; i++) {
+      this.acc += inp[i]; this.cnt++; this.phase += 1;
+      if (this.phase >= this.ratio) {
+        this.phase -= this.ratio;
+        this.buf[this.n++] = this.acc / this.cnt; this.acc = 0; this.cnt = 0;
+        if (this.n === this.buf.length) { this.port.postMessage(this.buf.slice()); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('mic-capture', MicCapture);`;
+const workletURL = URL.createObjectURL(new Blob([workletSrc], { type: 'application/javascript' }));
+
+let ac = null, aws = null, analyser = null, gain = null, micCtx = null, micStream = null;
+window.rigwayStats = { rxFrames: 0, txFrames: 0 };
+
+for (let k = 0; k <= 6; k++) {
+  const e = document.createElement('span'); e.textContent = k + ' kHz';
+  e.style.left = (k / 6 * 100) + '%';
+  if (k === 0) e.style.transform = 'none'; if (k === 6) e.style.transform = 'translateX(-100%)';
+  $('#wfscale').append(e);
+}
+
+fetch('/api/info').then(r => r.json()).then(info => {
+  if (!info.audio) {
+    $('#audiobtn').disabled = true; $('#mic').disabled = true;
+    $('#audionote').textContent = 'A hang ki van kapcsolva. Indítsd a Rigway-t az -audio-device kapcsolóval (lásd README).';
+  } else if (!window.isSecureContext) {
+    $('#mic').disabled = true;
+    $('#audionote').textContent = 'A mikrofonhoz HTTPS kell: nyisd meg a https://' + location.hostname + ':8443 címet.';
+  }
+});
+
+async function startAudio() {
+  ac = new AudioContext({ sampleRate: RATE });
+  await ac.audioWorklet.addModule(workletURL);
+  const player = new AudioWorkletNode(ac, 'rx-player');
+  analyser = ac.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0;
+  analyser.minDecibels = -110; analyser.maxDecibels = -30;
+  gain = ac.createGain(); gain.gain.value = Number($('#vol').value);
+  player.connect(analyser); analyser.connect(gain); gain.connect(ac.destination);
+  aws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/audio?id=' + encodeURIComponent(id));
+  aws.binaryType = 'arraybuffer';
+  aws.onmessage = e => {
+    const s = new Int16Array(e.data), f = new Float32Array(s.length);
+    for (let i = 0; i < s.length; i++) f[i] = s[i] / 32768;
+    player.port.postMessage(f, [f.buffer]);
+    window.rigwayStats.rxFrames++;
+  };
+  aws.onclose = () => { if (ac) { msg('A hangkapcsolat megszakadt'); stopAudio(); } };
+  $('#audiobtn').textContent = 'Hang kikapcsolása';
+  requestAnimationFrame(drawWaterfall);
+}
+
+function stopAudio() {
+  const a = ac; ac = null;
+  if (aws) { aws.onclose = null; aws.close(); aws = null; }
+  if (a) a.close();
+  stopMic(); $('#mic').checked = false;
+  $('#audiobtn').textContent = 'Hang bekapcsolása';
+}
+
+$('#audiobtn').onclick = () => (ac ? stopAudio() : startAudio().catch(e => msg('Hang: ' + e.message)));
+$('#vol').oninput = () => { if (gain) gain.gain.value = Number($('#vol').value); };
+
+async function startMic() {
+  if (!ac) await startAudio();
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  micCtx = new AudioContext();
+  await micCtx.audioWorklet.addModule(workletURL);
+  const cap = new AudioWorkletNode(micCtx, 'mic-capture');
+  const mute = micCtx.createGain(); mute.gain.value = 0;
+  micCtx.createMediaStreamSource(micStream).connect(cap); cap.connect(mute); mute.connect(micCtx.destination);
+  cap.port.onmessage = e => {
+    if (!keyed || !aws || aws.readyState !== 1) return; // audio only leaves the browser while transmitting
+    const f = e.data, s = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) s[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+    aws.send(s.buffer); window.rigwayStats.txFrames++;
+  };
+}
+function stopMic() {
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (micCtx) micCtx.close();
+  micStream = null; micCtx = null;
+}
+$('#mic').onchange = e => { if (e.target.checked) startMic().catch(err => { msg('Mikrofon: ' + err.message); e.target.checked = false; }); else stopMic(); };
+
+const wf = $('#wf'), wctx = wf.getContext('2d');
+function color(v) { // 0..255 -> dark blue, cyan, yellow, red
+  const t = v / 255;
+  return [Math.min(255, Math.max(0, 765 * t - 382)), Math.min(255, Math.max(0, t < 0.75 ? 340 * t : 255 - 600 * (t - 0.75))), Math.min(255, Math.max(0, t < 0.4 ? 60 + 480 * t : 255 - 640 * (t - 0.4)))];
+}
+const row = wctx.createImageData(wf.width, 1);
+function drawWaterfall() {
+  if (!ac || !analyser) return;
+  const bins = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(bins);
+  wctx.drawImage(wf, 0, 0, wf.width, wf.height - 1, 0, 1, wf.width, wf.height - 1);
+  for (let x = 0; x < wf.width; x++) {
+    const [r, g, b] = color(bins[Math.floor(x * bins.length / wf.width)]);
+    row.data[4 * x] = r; row.data[4 * x + 1] = g; row.data[4 * x + 2] = b; row.data[4 * x + 3] = 255;
+  }
+  wctx.putImageData(row, 0, 0);
+  requestAnimationFrame(drawWaterfall);
+}
 </script>
 </body>
 </html>
