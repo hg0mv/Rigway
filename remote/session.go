@@ -31,6 +31,9 @@ type session struct {
 	quit  chan struct{}
 	once  sync.Once
 
+	listening atomic.Bool // the phone wants to hear the radio
+	spoken    atomic.Bool // its voice has been received
+
 	mu     sync.Mutex // the radio it talks to, and its PTT there
 	h      *hub.Hub
 	watch  *hub.Watch
@@ -78,6 +81,12 @@ func (a *Agent) accept(ctx context.Context, s Settings, offer string) (string, e
 		dc.OnMessage(func(m webrtc.DataChannelMessage) { c.obey(dc, m.Data) })
 		dc.OnClose(c.close)
 	})
+	pc.OnTrack(func(t *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
+		// One voice to a phone, as with the channel.
+		if t.Kind() == webrtc.RTPCodecTypeAudio && c.spoken.CompareAndSwap(false, true) {
+			c.speak(t)
+		}
+	})
 	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
 		switch state {
 		case webrtc.PeerConnectionStateDisconnected:
@@ -95,15 +104,19 @@ func (a *Agent) accept(ctx context.Context, s Settings, offer string) (string, e
 		}
 	}()
 
-	sdp, err := answerTo(ctx, pc, offer)
+	sdp, err := answerTo(ctx, pc, offer, c.offerSound)
 	if err != nil {
 		c.close()
 	}
 	return sdp, err
 }
 
-func answerTo(ctx context.Context, pc *webrtc.PeerConnection, offer string) (string, error) {
+// answerTo answers offer; add puts in what the answer has of its own.
+func answerTo(ctx context.Context, pc *webrtc.PeerConnection, offer string, add func() error) (string, error) {
 	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: offer}); err != nil {
+		return "", err
+	}
+	if err := add(); err != nil {
 		return "", err
 	}
 	answer, err := pc.CreateAnswer(nil)
@@ -173,7 +186,8 @@ func send(dc *webrtc.DataChannel, v any) {
 
 // report greets the phone and then keeps it told about the radio.
 func (c *session) report(dc *webrtc.DataChannel) {
-	send(dc, map[string]any{"t": "hello", "v": 1, "version": version.String(), "you": c.owner})
+	send(dc, map[string]any{"t": "hello", "v": 1, "version": version.String(), "you": c.owner,
+		"audio": c.a.sound != nil && c.a.sound() != nil})
 	look := time.NewTicker(500 * time.Millisecond)
 	defer look.Stop()
 	var h *hub.Hub
@@ -229,6 +243,8 @@ func (c *session) obey(dc *webrtc.DataChannel, data []byte) {
 		}
 	case "alive":
 		c.watch.Beat(c.owner)
+	case "audio":
+		c.listening.Store(cmd.On)
 	}
 	if err != nil {
 		send(dc, map[string]any{"t": "error", "error": msg.From(err)})

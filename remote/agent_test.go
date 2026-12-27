@@ -18,6 +18,7 @@ import (
 
 	"github.com/pion/webrtc/v4"
 
+	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/rig"
 )
@@ -84,20 +85,29 @@ func signalling(t *testing.T) string {
 
 // station is an agent with a dummy radio, paired through the PHP script.
 func station(t *testing.T) (*Agent, *atomic.Pointer[hub.Hub], Settings) {
+	a, cur, _, s := stationWithSound(t)
+	return a, cur, s
+}
+
+// stationWithSound also gives the place of the sound engine, empty at first.
+func stationWithSound(t *testing.T) (*Agent, *atomic.Pointer[hub.Hub], *atomic.Pointer[audio.Engine], Settings) {
 	var cur atomic.Pointer[hub.Hub]
+	var snd atomic.Pointer[audio.Engine]
 	cur.Store(dummyHub(t))
-	a := NewAgent(cur.Load)
+	a := NewAgent(cur.Load, snd.Load)
 	a.every, a.silence, a.loopback = 100*time.Millisecond, 400*time.Millisecond, true
 	s := Settings{Enabled: true, Secret: NewSecret(), Server: signalling(t)}
 	a.Apply(s)
 	t.Cleanup(func() { a.Apply(Settings{}) })
-	return a, &cur, s
+	return a, &cur, &snd, s
 }
 
 type phone struct {
-	pc   *webrtc.PeerConnection
-	dc   *webrtc.DataChannel
-	msgs chan map[string]any
+	pc    *webrtc.PeerConnection
+	dc    *webrtc.DataChannel
+	msgs  chan map[string]any
+	voice *webrtc.TrackLocalStaticSample // what the phone says
+	heard chan []byte                    // payloads of the radio's sound
 }
 
 // dial does what the phone page does, with the given secret. It returns nil if
@@ -115,7 +125,28 @@ func dial(t *testing.T, s Settings, secret string) *phone {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &phone{pc: pc, dc: dc, msgs: make(chan map[string]any, 200)}
+	p := &phone{pc: pc, dc: dc, msgs: make(chan map[string]any, 200), heard: make(chan []byte, 1000)}
+	p.voice, err = webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypePCMU, ClockRate: 8000}, "audio", "phone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pc.AddTransceiverFromTrack(p.voice, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendrecv}); err != nil {
+		t.Fatal(err)
+	}
+	pc.OnTrack(func(tr *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
+		for {
+			packet, _, err := tr.ReadRTP()
+			if err != nil {
+				return
+			}
+			if tr.Codec().MimeType == webrtc.MimeTypePCMU {
+				select {
+				case p.heard <- packet.Payload:
+				default:
+				}
+			}
+		}
+	})
 	opened := make(chan struct{})
 	dc.OnOpen(func() { close(opened) })
 	dc.OnMessage(func(m webrtc.DataChannelMessage) {
@@ -317,7 +348,7 @@ func TestSessionsFollowTheRadio(t *testing.T) {
 
 func TestServerTroubleIsReportedAndSurvived(t *testing.T) {
 	var cur atomic.Pointer[hub.Hub]
-	a := NewAgent(cur.Load)
+	a := NewAgent(cur.Load, nil)
 	a.every = 50 * time.Millisecond
 	var broken atomic.Bool
 	broken.Store(true)
@@ -444,7 +475,7 @@ func TestPostsSayTheirContentType(t *testing.T) {
 	}))
 	defer srv.Close()
 	var out struct{}
-	if err := NewAgent(nil).call(context.Background(), srv.URL, signal{V: 1}, &out); err != nil {
+	if err := NewAgent(nil, nil).call(context.Background(), srv.URL, signal{V: 1}, &out); err != nil {
 		t.Fatal(err)
 	}
 	if got != "application/json" {
