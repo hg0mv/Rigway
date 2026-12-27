@@ -106,6 +106,9 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 			Local       bool `json:"local"`
 			PasswordSet bool `json:"passwordSet"`
 		}{local, g.Store.Enabled()})
+	case strings.HasPrefix(r.URL.Path, "/api/remote") && !local:
+		// The link there lets its holder transmit.
+		msg.Write(w, http.StatusForbidden, msg.New("remote.local_only"))
 	case r.URL.Path == "/api/password" && r.Method == http.MethodPost:
 		g.setPassword(w, r, local)
 	case local:

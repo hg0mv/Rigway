@@ -20,6 +20,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -123,7 +124,16 @@ func main() {
 	// them is rebuilt whenever the wizard saves new settings.
 	current := &handlerSlot{}
 	current.Store(http.NotFoundHandler())
+	// Phones paired over the internet talk to whatever radio is current.
+	var radio atomic.Pointer[hub.Hub]
+	remotePath := filepath.Join(filepath.Dir(o.configPath), "remote.json")
+	phones := remote.NewAgent(radio.Load)
+	phoneSettings := web.RemoteSettings(remotePath, phones)
 	front := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/remote") {
+			phoneSettings.ServeHTTP(w, r)
+			return
+		}
 		current.Load().ServeHTTP(w, r)
 	})
 	// This machine gets in freely; others need HTTPS and a password.
@@ -161,10 +171,6 @@ func main() {
 		log.Printf("the web interface is not reachable from other machines until a password is set (Setup page or -set-password)")
 	}
 
-	// Phones paired over the internet talk to whatever radio is current.
-	var radio atomic.Pointer[hub.Hub]
-	remotePath := filepath.Join(filepath.Dir(o.configPath), "remote.json")
-	phones := remote.NewAgent(radio.Load)
 	if settings, err := remote.Load(remotePath); err != nil {
 		log.Printf("remote access settings: %v", err)
 	} else {

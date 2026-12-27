@@ -67,6 +67,30 @@
       <div class="row" style="margin-top:10px"><button data-i18n="ui.setup.password_save">Save password</button><button type="button" id="pwdel" data-i18n="ui.setup.password_remove">Remove password</button><span id="pwresult" role="status"></span></div>
     </form>
   </section>
+  <section id="phone" hidden>
+    <h2 data-i18n="ui.phone.title">Phone access over the internet</h2>
+    <p class="hint" data-i18n="ui.phone.intro" style="margin:0 0 10px"></p>
+    <form id="phoneform">
+      <label class="check"><input type="checkbox" id="phoneon"> <span data-i18n="ui.phone.enable">Allow phone access</span></label>
+      <div id="pairing" hidden>
+        <p data-i18n="ui.phone.scan">Scan this with the phone's camera, or open the link there.</p>
+        <img id="qr" width="240" height="240" alt="QR">
+        <input id="link" type="text" readonly aria-label="link">
+        <p class="hint" id="phonestate"></p>
+        <button type="button" id="revoke" data-i18n="ui.phone.revoke">New pairing</button>
+      </div>
+      <details style="margin-top:10px"><summary class="label" data-i18n="ui.phone.advanced">Servers</summary>
+        <div class="grid2">
+          <div><label for="server" data-i18n="ui.phone.server">Signalling server</label><input id="server" type="text"></div>
+          <div><label for="stun" data-i18n="ui.phone.stun">STUN server</label><input id="stun" type="text"></div>
+          <div><label for="turn" data-i18n="ui.phone.turn">Own relay (TURN)</label><input id="turn" type="text" placeholder="turn:host:3478"></div>
+          <div><label for="turnuser" data-i18n="ui.phone.turn_user">Relay user</label><input id="turnuser" type="text" autocomplete="off"></div>
+          <div><label for="turnpass" data-i18n="ui.phone.turn_pass">Relay password</label><input id="turnpass" type="password" autocomplete="new-password"></div>
+        </div>
+      </details>
+      <div class="row" style="margin-top:10px"><button data-i18n="ui.phone.save">Save</button><span id="phoneresult" role="status"></span></div>
+    </form>
+  </section>
   <footer class="note" id="version"></footer>
 </main>
 <script src="/i18n.js"></script>
@@ -181,6 +205,39 @@ async function savePassword(password, done) {
   $('#pwform').reset();
   await loadAuth();
 }
+// Phone access over the internet; only this machine may see the link.
+let shownLink = '';
+function showPhone(p) {
+  $('#phone').hidden = false;
+  $('#pairing').hidden = !p.link;
+  $('#link').value = p.link;
+  if (p.link !== shownLink) { shownLink = p.link; if (p.link) $('#qr').src = '/api/remote/qr.png?' + Date.now(); }
+  const state = $('#phonestate');
+  state.className = p.error ? 'hint bad' : 'hint';
+  state.textContent = p.error ? tm(p.error) : t('ui.phone.connected', { n: p.sessions });
+}
+function fillPhone(p) {
+  $('#phoneon').checked = p.enabled;
+  $('#server').value = p.server; $('#stun').value = p.stun; $('#turn').value = p.turn; $('#turnuser').value = p.turnUser; $('#turnpass').value = '';
+  showPhone(p);
+}
+async function savePhone(newSecret) {
+  const res = $('#phoneresult'); res.className = ''; res.textContent = t('ui.setup.saving');
+  const body = { enabled: $('#phoneon').checked, server: $('#server').value, stun: $('#stun').value, turn: $('#turn').value, turnUser: $('#turnuser').value, turnPass: $('#turnpass').value, newSecret };
+  const r = await fetch('/api/remote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { res.className = 'bad'; res.textContent = await errorText(r); return; }
+  fillPhone(await r.json());
+  res.className = 'ok'; res.textContent = t('ui.phone.saved');
+}
+$('#phoneform').onsubmit = e => { e.preventDefault(); savePhone(false); };
+$('#phoneon').onchange = () => savePhone(false);
+$('#revoke').onclick = () => { if (confirm(t('ui.phone.confirm_revoke'))) savePhone(true); };
+getJSON('/api/auth').then(async a => {
+  if (!a.local) return;
+  fillPhone(await getJSON('/api/remote'));
+  setInterval(() => getJSON('/api/remote').then(showPhone).catch(() => {}), 5000);
+}).catch(() => {});
+
 $('#pwform').onsubmit = e => {
   e.preventDefault();
   if ($('#pw1').value !== $('#pw2').value) { $('#pwresult').className = 'bad'; $('#pwresult').textContent = t('ui.setup.mismatch'); return; }
