@@ -34,7 +34,7 @@ jobs:
       - name: Packages
         run: |
           export DIST="$RUNNER_TEMP/dist" # outside the checkout, which stays clean
-          for target in linux-amd64 linux-arm64 windows-amd64; do
+          for target in linux-amd64 linux-arm64 windows-amd64 phone-page; do
             deploy/package.sh "$target"
           done
           cd "$DIST" && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .

@@ -11,8 +11,8 @@ sudo apt-get install -y golang-go libhamlib-utils build-essential
 
 # Debian 12 / Raspberry Pi OS (bookworm) ships Go 1.19, which is too old.
 minor=$(go env GOVERSION | sed -n 's/^go1\.\([0-9]*\).*/\1/p')
-if [ "${minor:-0}" -lt 22 ]; then
-	echo "The installed Go ($(go env GOVERSION)) is too old, 1.22 or newer is needed."
+if [ "${minor:-0}" -lt 24 ]; then
+	echo "The installed Go ($(go env GOVERSION)) is too old, 1.24 or newer is needed."
 	echo "Get it from https://go.dev/dl/ (Raspberry Pi: linux-arm64) and run this again,"
 	echo "or download a ready package from the project's releases page."
 	exit 1

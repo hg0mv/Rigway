@@ -54,7 +54,7 @@ test('the microphone reaches the socket while the PTT is held, and only then', a
     setTimeout: () => 0, setInterval: () => 0, clearInterval() {}, console, TextEncoder, Float32Array, Int16Array, Uint8Array,
     builtinDictionaries: { en: {}, hu: {} },
   });
-  for (const name of ['i18n.js', 'dial.js', 'ptt.js', 'micdsp.js']) vm.runInContext(file(name), context);
+  for (const name of ['i18n.js', 'dial.js', 'ptt.js', 'control.js', 'micdsp.js']) vm.runInContext(file(name), context);
   const html = file('index.html');
   vm.runInContext(html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>')), context);
 

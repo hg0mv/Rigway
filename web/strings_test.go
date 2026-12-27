@@ -22,9 +22,13 @@ func TestPageKeysExist(t *testing.T) {
 	if err := json.Unmarshal(b, &known); err != nil {
 		t.Fatal(err)
 	}
-	use := regexp.MustCompile(`data-i18n(?:-placeholder|-aria-label|-title)?="([^"]+)"|\bt\('([^']+)'`)
-	for _, page := range []string{"login.html", "setup.html", "index.html"} {
-		src, err := static.ReadFile("static/" + page)
+	use := regexp.MustCompile(`data-i18n(?:-placeholder|-aria-label|-title)?="([^"]+)"|\bt\('([^']+)'|'(ui\.[a-z_.]+)'`)
+	// The phone page is not built in: it goes to the web hosting.
+	for _, page := range []string{"static/login.html", "static/setup.html", "static/index.html", "static/control.js", "../site/index.html", "../site/remote.js"} {
+		src, err := static.ReadFile(page)
+		if strings.HasPrefix(page, "../") {
+			src, err = os.ReadFile(page)
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -33,7 +37,7 @@ func TestPageKeysExist(t *testing.T) {
 			t.Errorf("%s: no translated text", page)
 		}
 		for _, m := range found {
-			if key := m[1] + m[2]; known[key] == "" {
+			if key := m[1] + m[2] + m[3]; known[key] == "" {
 				t.Errorf("%s: %q is not in the dictionaries", page, key)
 			}
 		}

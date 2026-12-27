@@ -1,6 +1,6 @@
 #!/bin/sh
-# Makes one release archive: package.sh linux-amd64|linux-arm64|windows-amd64
-# The result goes to $DIST (default: dist). HAMLIB_ZIP may name an already
+# Makes one release archive: package.sh linux-amd64|linux-arm64|windows-amd64|phone-page
+# (the last one is the page for a web hosting of one's own). The result goes to $DIST (default: dist). HAMLIB_ZIP may name an already
 # downloaded Hamlib archive; its checksum is checked all the same.
 set -eu
 
@@ -21,12 +21,13 @@ fetch() {
 	echo "$2  $3" | sha256sum -c - >/dev/null
 }
 
-target=${1:?usage: package.sh linux-amd64|linux-arm64|windows-amd64}
+target=${1:?usage: package.sh linux-amd64|linux-arm64|windows-amd64|phone-page}
 exe=rigway
 case $target in
 	linux-amd64) cc=${CC:-gcc} ;;
 	linux-arm64) cc=${CC:-aarch64-linux-gnu-gcc} ;;
 	windows-amd64) cc=${CC:-x86_64-w64-mingw32-gcc}; exe=rigway.exe ;;
+	phone-page) ;;
 	*) echo "unknown target: $target" >&2; exit 2 ;;
 esac
 
@@ -39,6 +40,14 @@ dist=$(cd "$dist" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/$name"
+
+if [ "$target" = phone-page ]; then
+	sh deploy/site.sh "$work/$name" >/dev/null
+	cp LICENSE "$work/$name/"
+	(cd "$work" && zip -qr "$dist/$name.zip" "$name")
+	echo "$dist/$name.zip"
+	exit 0
+fi
 
 CGO_ENABLED=1 GOOS=${target%-*} GOARCH=${target#*-} CC=$cc \
 	go build -trimpath -ldflags '-s -w' -o "$work/$name/$exe" .

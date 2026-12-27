@@ -304,3 +304,28 @@ func TestNoFraming(t *testing.T) {
 		}
 	}
 }
+
+// The phone link lets its holder transmit: a password is not enough to see it.
+func TestRemoteSettingsAreLocalOnly(t *testing.T) {
+	store := OpenStore(filepath.Join(t.TempDir(), "auth.json"))
+	if err := store.SetPassword("password123"); err != nil {
+		t.Fatal(err)
+	}
+	reached := false
+	g := &Guard{Store: store}
+	h := g.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
+	token, err := store.NewSession(time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/remote", "/api/remote/qr.png"} {
+		r := httptest.NewRequest("GET", "https://gepnev:8443"+path, nil)
+		r.RemoteAddr = lanPeer
+		r.AddCookie(&http.Cookie{Name: cookieName, Value: token})
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != http.StatusForbidden || reached {
+			t.Errorf("%s from another machine: %d", path, w.Code)
+		}
+	}
+}

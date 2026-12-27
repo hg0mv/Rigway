@@ -55,7 +55,13 @@ func TestThirdPartyLicenses(t *testing.T) {
 		var files []string
 		for _, pattern := range []string{"LICENSE*", "COPYING*", "NOTICE*", "PATENTS*"} {
 			found, _ := filepath.Glob(filepath.Join(modules[name], pattern))
-			files = append(files, found...)
+			for _, f := range found {
+				// Some modules also have a LICENSES folder; the file in
+				// the root is the module's licence.
+				if fi, err := os.Stat(f); err == nil && !fi.IsDir() {
+					files = append(files, f)
+				}
+			}
 		}
 		if len(files) == 0 {
 			t.Errorf("%s: no licence file", name)

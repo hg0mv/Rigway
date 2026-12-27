@@ -65,10 +65,31 @@ By default the three ports above accept only programs on the Rigway machine, bec
 
 On the Rigway machine no password is needed. Other devices can use the web page only with a password, over HTTPS.
 
-1. On the Rigway machine set a password: **Setup → Remote access**, or `./rigway -set-password` on a machine without a screen.
+1. On the Rigway machine set a password: **Setup → Access from your home network**, or `./rigway -set-password` on a machine without a screen.
 2. On the other device open `https://<address of the Rigway machine>:8443`. Type the `https://`.
 3. Accept the certificate warning once (Rigway signs its own certificate), then log in.
 
 The login lasts 30 days. Changing the password logs everyone out.
+
+## Phone over the internet
+
+A phone on any network (mobile data included) can tune, change mode and transmit, with nothing to install. **Sound does not go over this yet.** It is off until you turn it on.
+
+1. On the Rigway machine open **Setup → Phone access over the internet** and tick **Allow phone access**. Only this machine can do that.
+2. Scan the QR code with the phone's camera, or open the link there. The phone remembers the pairing.
+
+**The link is a key.** Whoever has it can transmit with your radio. **New pairing** on the setup page makes a new one and logs every phone out at once.
+
+If the phone loses the connection while transmitting, Rigway releases PTT within 3 seconds. The transmit time limit applies as usual.
+
+### How it works, and when it does not
+
+The phone page and a small script sit on a web hosting (by default `https://hg0mv.hu/rigway`). They only pass the two sides' first messages to each other; after that the phone talks to Rigway directly and encrypted. What the hosting sees is told on the page's *Privacy* link.
+
+There is no relay, so **from some networks no connection can be made** (often mobile carriers or company networks with strict NAT). Try another network. If you run a TURN relay of your own, enter it under **Servers**.
+
+### Your own server
+
+Download `rigway-<version>-phone-page.zip` from the release page (or run `sh deploy/site.sh`) and upload its contents into a folder of a web hosting with PHP 8 and HTTPS, including the `.htaccess` file. PHP must be able to create the `data` folder there. Then give that folder's address under **Servers → Signalling server**. Change the operator named in `privacy.html` to yourself. Best give the page a domain or subdomain of its own: the phone keeps the pairing secret for the whole domain, so other pages there could read it.
 
 Problems? See [troubleshooting](troubleshooting.md).

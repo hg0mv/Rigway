@@ -20,6 +20,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -30,6 +31,7 @@ import (
 	"github.com/hg0mv/Rigway/config"
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/mixer"
+	"github.com/hg0mv/Rigway/remote"
 	"github.com/hg0mv/Rigway/rig"
 	"github.com/hg0mv/Rigway/setup"
 	"github.com/hg0mv/Rigway/version"
@@ -122,7 +124,16 @@ func main() {
 	// them is rebuilt whenever the wizard saves new settings.
 	current := &handlerSlot{}
 	current.Store(http.NotFoundHandler())
+	// Phones paired over the internet talk to whatever radio is current.
+	var radio atomic.Pointer[hub.Hub]
+	remotePath := filepath.Join(filepath.Dir(o.configPath), "remote.json")
+	phones := remote.NewAgent(radio.Load)
+	phoneSettings := web.RemoteSettings(remotePath, phones)
 	front := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/remote") {
+			phoneSettings.ServeHTTP(w, r)
+			return
+		}
 		current.Load().ServeHTTP(w, r)
 	})
 	// This machine gets in freely; others need HTTPS and a password.
@@ -160,6 +171,13 @@ func main() {
 		log.Printf("the web interface is not reachable from other machines until a password is set (Setup page or -set-password)")
 	}
 
+	if settings, err := remote.Load(remotePath); err != nil {
+		log.Printf("remote access settings: %v", err)
+	} else {
+		phones.Apply(settings)
+	}
+	defer phones.Apply(remote.Settings{})
+
 	for ctx.Err() == nil {
 		saved, err := config.Load(o.configPath)
 		if err != nil {
@@ -167,7 +185,7 @@ func main() {
 		}
 		st := override(saved)
 		restart := make(chan config.Station, 1)
-		station(ctx, o, st, current, restart)
+		station(ctx, o, st, current, &radio, restart)
 		select {
 		case <-ctx.Done():
 		case s := <-restart:
@@ -187,7 +205,7 @@ func main() {
 // station runs the radio side with the given settings until ctx ends or
 // the wizard applies new settings (sent on restart). It installs its web
 // handler into current and tears everything down before returning.
-func station(ctx context.Context, o options, st config.Station, current *handlerSlot, restart chan config.Station) {
+func station(ctx context.Context, o options, st config.Station, current *handlerSlot, radio *atomic.Pointer[hub.Hub], restart chan config.Station) {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var cleanup []func()
@@ -212,6 +230,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 				// old radio's state as the answer to the new settings.
 				h := hub.New(rig.NewClient("127.0.0.1:1"))
 				h.SetError(msg.New("state.restarting"))
+				radio.Store(h)
 				current.Store(web.Handler(h, nil, wiz))
 				restart <- s
 				cancel()
@@ -224,6 +243,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		h := hub.New(rig.NewClient("127.0.0.1:1"))
 		h.SetError(msg.New("state.no_rig"))
 		cleanup = append(cleanup, h.Close)
+		radio.Store(h)
 		current.Store(web.Handler(h, nil, wiz))
 		log.Printf("no radio configured: the setup page is running in the web interface")
 		<-rctx.Done()
@@ -234,10 +254,11 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	// previous station's state is gone).
 	wait := hub.New(rig.NewClient("127.0.0.1:1"))
 	wait.SetError(msg.New("state.connecting"))
+	radio.Store(wait)
 	current.Store(web.Handler(wait, nil, wiz))
 
 	// Set once the hub exists, for the restart callback below.
-	var radio atomic.Pointer[hub.Hub]
+	var own atomic.Pointer[hub.Hub]
 
 	addr := o.backend
 	if addr == "" {
@@ -257,7 +278,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		d := rig.StartDaemonRetrying(rctx, rig.DaemonConfig{
 			Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: port,
 			OnRestart: func() {
-				if h := radio.Load(); h != nil {
+				if h := own.Load(); h != nil {
 					h.RadioRestarted()
 				}
 			},
@@ -277,6 +298,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	h := hub.New(rig.NewClient(addr))
 	h.MaxTX = o.maxTX
+	own.Store(h)
 	radio.Store(h)
 	cleanup = append(cleanup, func() {
 		_ = h.ReleasePTT(h.PTTOwner())
