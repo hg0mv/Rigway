@@ -47,7 +47,7 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 - [x] Automatikus tesztelés és csomagkészítés (GitHub Actions)
 - [x] Verziószám a programban és a felületen
 - [ ] Próba Windowson és Raspberry Pi-n; a macOS támogatásáról döntés
-- [ ] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
+- [x] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
 - [x] A függőségek licencének ellenőrzése (GPL-3.0 kompatibilitás)
 - [ ] A repó átállítása nyilvánosra
 
