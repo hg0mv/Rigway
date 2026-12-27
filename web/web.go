@@ -11,8 +11,6 @@ import (
 	"io/fs"
 	"net/http"
 	"regexp"
-	"strings"
-	"time"
 
 	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/hub"
@@ -22,9 +20,6 @@ import (
 var static embed.FS
 
 var validID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
-
-var modes = map[string]bool{"USB": true, "LSB": true, "CW": true, "CWR": true, "AM": true, "FM": true,
-	"RTTY": true, "RTTYR": true, "PKTUSB": true, "PKTLSB": true, "PKTFM": true}
 
 // Handler returns the HTTP handler for the UI and API.
 // eng may be nil when audio is disabled; st may be nil when the setup
@@ -44,7 +39,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 
 	registerMixer(mux, o.mixer)
 
-	live := &streams{h: h, open: map[string]int{}, beats: map[string]*time.Timer{}}
+	live := &streams{watch: hub.NewWatch(h, pttSilence), open: map[string]int{}}
 
 	mux.HandleFunc("GET /api/audio", audioHandler(h, eng))
 
@@ -97,11 +92,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 		if !readJSON(w, r, &req) {
 			return
 		}
-		if req.Hz < 100_000 || req.Hz > 3_000_000_000 {
-			msg.Write(w, http.StatusBadRequest, msg.New("err.freq_range"))
-			return
-		}
-		reply(w, h.Rig().SetFreq(req.Hz))
+		replyChecked(w, h.Tune(req.Hz))
 	})
 
 	mux.HandleFunc("POST /api/mode", func(w http.ResponseWriter, r *http.Request) {
@@ -112,12 +103,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 		if !readJSON(w, r, &req) {
 			return
 		}
-		req.Mode = strings.ToUpper(req.Mode)
-		if !modes[req.Mode] || req.Passband < 0 || req.Passband > 50_000 {
-			msg.Write(w, http.StatusBadRequest, msg.New("err.unknown_mode"))
-			return
-		}
-		reply(w, h.Rig().SetMode(req.Mode, req.Passband))
+		replyChecked(w, h.SetModeChecked(req.Mode, req.Passband))
 	})
 
 	mux.HandleFunc("POST /api/ptt", func(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +120,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			return
 		}
 		if req.Alive {
-			if !live.beat(req.ID) {
+			if !live.watch.Beat("web:" + req.ID) {
 				w.WriteHeader(http.StatusConflict)
 				return
 			}
@@ -150,7 +136,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			}
 			err = kerr
 		} else {
-			err = live.unkey(req.ID)
+			err = live.watch.Unkey("web:" + req.ID)
 		}
 		if errors.Is(err, hub.ErrPTTBusy) {
 			msg.Write(w, http.StatusConflict, err)
@@ -159,6 +145,16 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 		reply(w, err)
 	})
 	return mux
+}
+
+// replyChecked answers a tuning request: a refused value is the sender's
+// mistake, anything else the radio's.
+func replyChecked(w http.ResponseWriter, err error) {
+	if errors.Is(err, hub.ErrFreqRange) || errors.Is(err, hub.ErrUnknownMode) {
+		msg.Write(w, http.StatusBadRequest, err)
+		return
+	}
+	reply(w, err)
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
