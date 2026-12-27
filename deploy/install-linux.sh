@@ -38,6 +38,7 @@ systemctl --user enable --now rigway.service
 
 ip=$(hostname -I 2>/dev/null | awk '{print $1}')
 echo
-echo "Kész. Nyisd meg böngészőben:  http://${ip:-localhost}:8080"
-echo "(mikrofonhoz: https://${ip:-localhost}:8443)"
+echo "Kész. Ezen a gépen nyisd meg böngészőben:  http://localhost:8080"
+echo "Más gépről előbb jelszó kell:  $HOME/.local/bin/rigway -set-password"
+echo "utána:  https://${ip:-localhost}:8443"
 echo "Napló:  journalctl --user -u rigway -f"

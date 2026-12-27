@@ -90,6 +90,14 @@ A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gép
 
 A három kapu alapból csak arról a gépről érhető el, amelyiken a Rigway fut, mert ezek a protokollok nem tudnak jelszót kérni. A `-lan-gateways` kapcsolóval a hálózat többi gépe is eléri őket; ilyenkor a hálózaton bárki adásba kapcsolhatja a rádiót.
 
+## Elérés más gépről
+
+A Rigwayt futtató gépen minden jelszó nélkül megy. Más gépről (telefonról) a webes felület **csak jelszóval és HTTPS-en** érhető el; amíg nincs jelszó, minden kérést elutasít.
+
+A jelszót a futtató gépen a **Beállítás** oldal „Távoli elérés” részében, vagy képernyő nélküli gépen (pl. Raspberry Pi SSH-n) a `./rigway -set-password` paranccsal állíthatod be. Utána a másik gépen a `https://<a gép címe>:8443` címet nyisd meg; a saját aláírású tanúsítványra a böngésző egyszer rákérdez. A belépés 30 napig érvényes, a jelszó megváltoztatása mindenkit kiléptet. Törlés: üres sor a `-set-password`-nek, vagy a Beállítás oldal gombja. A jelszó kivonata a beállításfájl melletti `auth.json`-ba kerül, ezért `-config` használata esetén azt a `-set-password` mellett is add meg.
+
+Ha ugyanezen a gépen fordított proxyt futtatsz a Rigway elé, a kérések helyinek látszanak, és a jelszó nem véd: ilyenkor a proxynak kell hitelesítenie.
+
 ## Kapcsolók
 
 | Kapcsoló | Alapérték | Jelentés |
@@ -102,6 +110,7 @@ A három kapu alapból csak arról a gépről érhető el, amelyiken a Rigway fu
 | `-cat` | :4532 | CAT-kapu címe |
 | `-flrig` | :12345 | Flrig-kapu címe; üres = ki |
 | `-tci` | :50001 | TCI-kapu címe; üres = ki |
+| `-set-password` | | a távoli elérés jelszavának beállítása, majd kilépés |
 | `-lan-gateways` | ki | a CAT-, Flrig- és TCI-kapu a hálózatról is elérhető (jelszó nélkül!) |
 | `-http` | :8080 | webes felület címe |
 | `-max-tx` | 3m | adási időkorlát, 0 = nincs |
@@ -127,6 +136,7 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 - `rig/` – rigctld-kliens (kiterjesztett válaszprotokoll, újracsatlakozás) és a saját rigctld indítása
 - `hub/` – állapot-lekérdezés, PTT-döntőbíró, CAT-, Flrig- és TCI-kapu
 - `config/` – a mentett beállítás
+- `access/` – jelszó, belépés, és hogy honnan érhetők el a kapuk
 - `setup/` – a varázsló adatai: Hamlib rádiólista, soros portok
 - `deploy/` – Linux-telepítő és systemd-szolgáltatás
 - `audio/` – hangkártya (miniaudio), 48↔12 kHz FIR-átalakítás, teszthang
@@ -135,7 +145,7 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 ## Ismert korlátok (0. fázis)
 
 - A hang egyelőre tömörítetlen 12 kHz-es PCM WebSocketen (kb. 190 kbit/s irányonként), ami otthoni hálózatra elég. Az internetes távoli eléréshez a 2. fázisban Opus-tömörítés és WebRTC-relé jön.
-- Nincs hitelesítés: a helyi hálózaton bárki vezérelheti és átállíthatja. **Csak megbízható otthoni hálózaton futtasd**, ne tedd ki az internetre.
+- A jelszavas védelem otthoni hálózatra készült: **ne tedd ki közvetlenül az internetre**.
 - A CAT-kapu a PTT-n kívül minden parancsot átenged.
 - A Flrig- és a TCI-kapu csak az A VFO-t kezeli (osztott üzem nincs), a TCI-n nincs hang- és IQ-folyam. A Flrig-kapu fldigivel, a TCI-kapu JTDX-szel ki van próbálva.
 - A CAT, a PTT, a védelem, valamint a vételi és adási hang Yaesu FT-891-en ki van próbálva.

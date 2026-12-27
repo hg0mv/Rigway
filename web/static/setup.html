@@ -18,7 +18,7 @@
   button, select, input { font: inherit; color:var(--ink); background:#22303a; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
   button.primary { background: var(--accent); color:#04121c; border-color: var(--accent); font-weight:600; }
   button:disabled { opacity:.5; }
-  input[type=search], select, input[type=text] { width:100%; }
+  input[type=search], select, input[type=text], input[type=password] { width:100%; }
   .row { display:flex; gap:8px; align-items:center; }
   .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
   label { font-size:12px; color:var(--quiet); display:block; margin-bottom:4px; }
@@ -30,7 +30,8 @@
   #rigs div.sel small { color:#04121c; }
   .hint { font-size:12px; color:var(--quiet); margin:8px 0 0; }
   #result { font-size:14px; min-height:20px; }
-  #result.ok { color: var(--ok); } #result.bad { color: var(--bad); }
+  #result.ok, #pwresult.ok { color: var(--ok); } #result.bad, #pwresult.bad { color: var(--bad); }
+  #pwresult { font-size:14px; }
 </style>
 </head>
 <body>
@@ -68,6 +69,18 @@
 
   <section class="panel">
     <div class="row"><button id="save" class="primary" disabled>Mentés és csatlakozás</button><span id="result"></span></div>
+  </section>
+
+  <section class="panel" id="remote" hidden>
+    <h2>Távoli elérés</h2>
+    <p class="hint" id="pwstate" style="margin:0 0 10px"></p>
+    <form id="pwform" hidden>
+      <div class="grid2">
+        <div><label for="pw1">Új jelszó (legalább 8 karakter)</label><input id="pw1" type="password" autocomplete="new-password" required></div>
+        <div><label for="pw2">Még egyszer</label><input id="pw2" type="password" autocomplete="new-password" required></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button>Jelszó mentése</button><button type="button" id="pwdel">Jelszó törlése</button><span id="pwresult"></span></div>
+    </form>
   </section>
 </main>
 <script>
@@ -159,6 +172,34 @@ $('#save').onclick = async () => {
   res.textContent = 'A rádió nem válaszol' + (last.error ? ': ' + last.error : '') + '. Ellenőrizd a portot, a sebességet és a rádió CAT RATE menüjét.';
   $('#save').disabled = false;
 };
+
+// The password for access from other machines.
+async function loadAuth() {
+  const a = await getJSON('/api/auth');
+  $('#remote').hidden = false;
+  $('#pwform').hidden = !a.local;
+  $('#pwdel').disabled = !a.passwordSet;
+  $('#pwstate').textContent = !a.local ? 'A jelszó csak a Rigwayt futtató gépen állítható.'
+    : a.passwordSet ? 'Jelszó beállítva: más gépről HTTPS-en, jelszóval érhető el a Rigway.'
+    : 'Nincs jelszó: a Rigway csak erről a gépről érhető el.';
+}
+async function savePassword(password, done) {
+  const res = $('#pwresult'); res.className = ''; res.textContent = 'Mentés…';
+  const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+  if (!r.ok) { res.className = 'bad'; res.textContent = (await r.text()).trim(); return; }
+  res.className = 'ok'; res.textContent = done;
+  $('#pwform').reset();
+  await loadAuth();
+}
+$('#pwform').onsubmit = e => {
+  e.preventDefault();
+  if ($('#pw1').value !== $('#pw2').value) { $('#pwresult').className = 'bad'; $('#pwresult').textContent = 'A két jelszó nem egyezik.'; return; }
+  savePassword($('#pw1').value, 'Jelszó mentve.');
+};
+$('#pwdel').onclick = () => {
+  if (confirm('Törlöd a jelszót? Más gépről ezután nem érhető el a Rigway.')) savePassword('', 'Jelszó törölve.');
+};
+loadAuth().catch(() => {});
 
 (async () => {
   const s = await getJSON('/api/setup');

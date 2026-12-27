@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigway – belépés</title>
+<style>
+  /* Self-contained: without a session nothing else is served. */
+  body { margin:0; min-height:100vh; display:grid; place-items:center; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#0f1418; color:#e6edf2; }
+  form { width:min(320px, 90vw); display:grid; gap:10px; background:#182027; border:1px solid #2a353f; border-radius:10px; padding:20px; }
+  h1 { font-size:18px; margin:0; font-weight:600; }
+  label { font-size:12px; color:#8b9aa6; }
+  input, button { box-sizing:border-box; width:100%; font:inherit; color:#e6edf2; background:#22303a; border:1px solid #2a353f; border-radius:8px; padding:10px 12px; }
+  button { background:#3fa9f5; color:#04121c; border-color:#3fa9f5; font-weight:600; }
+  button:disabled { opacity:.5; }
+  #msg { min-height:18px; margin:0; font-size:13px; color:#e5484d; }
+</style>
+</head>
+<body>
+<form id="form">
+  <h1>Rigway</h1>
+  <label for="password">Jelszó</label>
+  <input id="password" type="password" autocomplete="current-password" required autofocus>
+  <button id="go">Belépés</button>
+  <p id="msg" role="alert"></p>
+</form>
+<script>
+const $ = s => document.querySelector(s);
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  $('#go').disabled = true; $('#msg').textContent = '';
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#password').value }) });
+    if (r.status === 204) { location.href = '/'; return; }
+    $('#msg').textContent = r.status === 401 ? 'Hibás jelszó.'
+      : r.status === 429 ? 'Túl sok próbálkozás, várj egy percet.'
+      : (await r.text()).trim();
+  } catch {
+    $('#msg').textContent = 'A szerver nem érhető el.';
+  }
+  $('#go').disabled = false;
+};
+</script>
+</body>
+</html>
