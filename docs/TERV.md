@@ -34,9 +34,9 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 ## 3. Napi használat
 
 - Telepítés szolgáltatásként: elvetve (a Rigway kézzel indul)
-- [ ] Hangszintek (vétel, adás) kijelzése és állítása a felületen
-- [ ] Figyelmeztetés, ha a rádió hangkártyája a rendszer alapértelmezett kimenete (a rendszerhangok adásba mehetnek)
-- [ ] Az első indításkor tapasztalt `rigctld nem válaszol` hiba kivizsgálása; automatikus újrapróbálkozás
+- [x] Hangszintek (vétel, adás) kijelzése és állítása a felületen
+- [x] Figyelmeztetés, ha a rádió hangkártyája a rendszer alapértelmezett kimenete, vagy más program kötődik rá (a hangja adásba mehet)
+- [x] Automatikus újrapróbálkozás, ha a `rigctld` nem indul el (az első indításkor egyszer látott `rigctld nem válaszol` hibát nem sikerült megismételni)
 
 **Kész, ha:** bekapcsolás után kézi beavatkozás nélkül használható.
 
