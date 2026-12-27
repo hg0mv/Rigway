@@ -14,6 +14,8 @@ Rigway is one program that you start when you need it. It installs no service.
 
 ## Linux and Raspberry Pi
 
+*The Raspberry Pi package is tested automatically in an emulator with a simulated radio; it has not yet been tried on a real Raspberry Pi.*
+
 ```sh
 sudo apt install libhamlib-utils        # Hamlib, which talks to the radio
 sudo usermod -aG dialout $USER          # access to the serial port; then log out and in

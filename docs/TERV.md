@@ -46,7 +46,8 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 - [x] Kész telepítőcsomagok (Linux x86-64, Raspberry Pi, Windows), hogy ne kelljen fordítani
 - [x] Automatikus tesztelés és csomagkészítés (GitHub Actions)
 - [x] Verziószám a programban és a felületen
-- [ ] Próba Windowson és Raspberry Pi-n; a macOS támogatásáról döntés
+- Próba Windowson és Raspberry Pi-n valódi gépen: kihagyva (nincs gép), az útmutató kipróbálatlannak jelöli
+- macOS: az első kiadásban nincs csomag
 - [x] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
 - [x] A függőségek licencének ellenőrzése (GPL-3.0 kompatibilitás)
 - [ ] A repó átállítása nyilvánosra

@@ -14,6 +14,8 @@ A Rigway egyetlen program, akkor indítod, amikor kell. Szolgáltatást nem tele
 
 ## Linux és Raspberry Pi
 
+*A Raspberry Pi-s csomag automatikusan, emulátorban, szimulált rádióval ki van próbálva; valódi Raspberry Pi-n még nem.*
+
 ```sh
 sudo apt install libhamlib-utils        # Hamlib, ez beszél a rádióval
 sudo usermod -aG dialout $USER          # soros port jogosultság; utána jelentkezz ki és be
