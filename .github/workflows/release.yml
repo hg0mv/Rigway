@@ -18,8 +18,8 @@ jobs:
     # An older system, so that the programs run on older glibc too.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.26'
       - name: The tag matches the version
@@ -38,7 +38,7 @@ jobs:
             deploy/package.sh "$target"
           done
           cd "$DIST" && sha256sum rigway-* > SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages
           path: ${{ runner.temp }}/dist/
@@ -48,8 +48,8 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist
@@ -65,12 +65,12 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         with:
           platforms: arm64
       - name: On Debian bookworm for ARM64, emulated
@@ -86,8 +86,8 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist
@@ -95,7 +95,7 @@ jobs:
         shell: bash
         run: |
           version=$(sed -n 's/^const Number = "\(.*\)"$/\1/p' version/version.go | tr -d '\r')
-          unzip -q "dist/rigway-$version-windows-amd64.zip" -d dist
+          7z x -odist "dist/rigway-$version-windows-amd64.zip" >/dev/null
           ! command -v rigctld
           sh deploy/smoke.sh "dist/rigway-$version-windows-amd64" "$version"
 
@@ -106,7 +106,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: packages
           path: dist
