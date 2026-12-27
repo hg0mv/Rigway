@@ -160,7 +160,9 @@ func (m *Mixer) read(ctx context.Context) (devices, error) {
 		d.DefaultOutput = defaultSink != "" && defaultSink == n.Info.Props.Name
 		for _, l := range links {
 			from, to, ok := ends(l)
-			if ok && to == n && !own(from) && strings.HasPrefix(from.Info.Props.Class, "Stream/") {
+			// Whatever its class: JACK clients have none, and a patchbay
+			// can wire a microphone straight in.
+			if ok && to == n && !own(from) {
 				name := from.Info.Props.App
 				if name == "" {
 					name = from.Info.Props.Name

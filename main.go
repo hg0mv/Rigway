@@ -334,6 +334,9 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	}
 
 	current.Store(web.Handler(h, eng, wiz, extra...))
+	// Pages opened while connecting listen to the placeholder: end their
+	// streams, so that they reconnect to the radio.
+	wait.Close()
 	<-rctx.Done()
 }
 

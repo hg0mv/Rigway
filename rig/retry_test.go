@@ -2,6 +2,7 @@ package rig
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -51,6 +52,27 @@ exec `+real+` "$@"`)
 	// The same failure twice is reported once.
 	if len(reports) != 1 || !strings.Contains(reports[0], "port foglalt") {
 		t.Errorf("jelentések: %q", reports)
+	}
+}
+
+// rigctld's own output must not fill the log on every attempt either.
+func TestRetryShowsOutputOnce(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	ctx, cancel := context.WithTimeout(context.Background(), 700*time.Millisecond)
+	defer cancel()
+	out := make(chan string)
+	go func() { b, _ := io.ReadAll(r); out <- string(b) }()
+	StartDaemonRetrying(ctx, DaemonConfig{Binary: script(t, "echo zaj >&2; exit 1"), Model: 1, Port: retryPort(t)},
+		50*time.Millisecond, func(error) {})
+	os.Stderr = old
+	w.Close()
+	if n := strings.Count(<-out, "zaj"); n != 1 {
+		t.Errorf("a kimenet %d-szer jelent meg", n)
 	}
 }
 

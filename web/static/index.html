@@ -7,6 +7,7 @@
 <style>
   :root { --bg:#0f1418; --panel:#182027; --line:#2a353f; --ink:#e6edf2; --quiet:#8b9aa6; --accent:#3fa9f5; --tx:#e5484d; --ok:#46a758; }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; } /* also for elements given a display */
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
   main { max-width: 760px; margin: 0 auto; padding: 16px; display:grid; gap:12px; }
   header { display:flex; justify-content:space-between; align-items:center; }
@@ -187,6 +188,7 @@ function render(s) {
 
 function connect() {
   const es = new EventSource('/api/events?id=' + encodeURIComponent(id));
+  es.onopen = () => loadInfo();
   es.onmessage = e => render(JSON.parse(e.data));
   es.onerror = () => {
     render({ ...state, connected: false, error: 'a szerver nem érhető el' });
@@ -256,8 +258,11 @@ for (let k = 0; k <= 6; k++) {
   $('#wfscale').append(e);
 }
 
-fetch('/api/info').then(r => r.json()).then(info => {
+// Asked again on every (re)connection: the server may have gained a sound
+// card since the page was opened.
+function loadInfo() { fetch('/api/info').then(r => r.json()).then(info => {
   if (info.needsSetup) { location.href = '/setup.html'; return; }
+  $('#audiobtn').disabled = false; $('#mic').disabled = false; $('#audionote').textContent = '';
   if (!info.audio) {
     $('#audiobtn').disabled = true; $('#mic').disabled = true;
     $('#audionote').textContent = 'A hang ki van kapcsolva. A Beállítás oldalon választhatsz hangkártyát.';
@@ -265,7 +270,7 @@ fetch('/api/info').then(r => r.json()).then(info => {
     $('#mic').disabled = true;
     $('#audionote').textContent = 'A mikrofonhoz HTTPS kell: nyisd meg a https://' + location.hostname + ':8443 címet.';
   }
-});
+}).catch(() => {}); }
 
 async function startAudio() {
   ac = new AudioContext({ sampleRate: RATE });

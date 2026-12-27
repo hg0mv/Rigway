@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -24,6 +25,8 @@ type DaemonConfig struct {
 	Port    int    // internal TCP port
 	// OnRestart, if set, runs after rigctld has been started again.
 	OnRestart func()
+
+	quiet *atomic.Bool // set while retrying a failing start
 }
 
 // Daemon is a rigctld that is started again whenever it exits on its own.
@@ -52,6 +55,19 @@ func (t *tail) Write(p []byte) (int, error) {
 	t.b = append(t.b, p...)
 	if len(t.b) > 2048 {
 		t.b = t.b[len(t.b)-2048:]
+	}
+	return len(p), nil
+}
+
+// muted drops what is written while quiet is set; nil means never.
+type muted struct {
+	w     io.Writer
+	quiet *atomic.Bool
+}
+
+func (m *muted) Write(p []byte) (int, error) {
+	if m.quiet == nil || !m.quiet.Load() {
+		return m.w.Write(p)
 	}
 	return len(p), nil
 }
@@ -122,7 +138,7 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	out := &tail{}
-	cmd.Stdout = io.MultiWriter(os.Stderr, out)
+	cmd.Stdout = io.MultiWriter(&muted{os.Stderr, cfg.quiet}, out)
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("rigctld indítása: %w", err)

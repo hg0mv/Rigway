@@ -59,6 +59,18 @@ func TestState(t *testing.T) {
 	}
 }
 
+// JACK clients have no media.class, and a patchbay can wire a microphone or
+// a monitor straight into the radio: all of that goes on air.
+func TestOthersOfAnyClass(t *testing.T) {
+	for _, class := range []string{"", "Audio/Source"} {
+		const tail = "\",\n    \"node.name\": \"speech-dispatcher-dummy\""
+		m, _ := fake(t, 1000, `"media.class": "Stream/Output/Audio`+tail, `"media.class": "`+class+tail)
+		if got := state(t, m).Others; !reflect.DeepEqual(got, []string{"speech-dispatcher-dummy"}) {
+			t.Errorf("osztály %q: %q", class, got)
+		}
+	}
+}
+
 func TestDefaultOutput(t *testing.T) {
 	// The configured default is not enough: what counts is the one in use.
 	if m, _ := fake(t, 1000); state(t, m).DefaultOutput {
