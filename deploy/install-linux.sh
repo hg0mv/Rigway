@@ -1,44 +1,34 @@
 #!/bin/sh
-# Rigway telepítő Debianhoz, Ubuntuhoz és Raspberry Pi OS-hez.
-# Lefordítja a programot, és felhasználói szolgáltatásként elindítja, így
-# bekapcsolás után magától fut. A rádiót utána a böngészőben kell beállítani.
+# Builds Rigway from source on Debian, Ubuntu or Raspberry Pi OS. It installs
+# no service: start it when you need it.
 set -eu
 
 cd "$(dirname "$0")/.."
 
-echo "== Csomagok (Go, Hamlib, C-fordító) =="
+echo "== Packages (Go, Hamlib, C compiler) =="
 sudo apt-get update
 sudo apt-get install -y golang-go libhamlib-utils build-essential
 
-# A Debian 12 / Raspberry Pi OS (bookworm) Go-ja 1.19, ez túl régi.
+# Debian 12 / Raspberry Pi OS (bookworm) ships Go 1.19, which is too old.
 minor=$(go env GOVERSION | sed -n 's/^go1\.\([0-9]*\).*/\1/p')
 if [ "${minor:-0}" -lt 22 ]; then
-	echo "A telepített Go ($(go env GOVERSION)) túl régi, legalább go1.22 kell."
-	echo "Tedd fel a https://go.dev/dl/ oldalról (Raspberry Pi: linux-arm64), majd futtasd újra."
+	echo "The installed Go ($(go env GOVERSION)) is too old, 1.22 or newer is needed."
+	echo "Get it from https://go.dev/dl/ (Raspberry Pi: linux-arm64) and run this again,"
+	echo "or download a ready package from the project's releases page."
 	exit 1
 fi
 
-echo "== Fordítás =="
+echo "== Building =="
 mkdir -p "$HOME/.local/bin"
 go build -o "$HOME/.local/bin/rigway" .
 
-echo "== Soros port jogosultság (dialout csoport) =="
+echo "== Serial port permission (dialout group) =="
 if ! id -nG "$USER" | grep -qw dialout; then
 	sudo usermod -aG dialout "$USER"
-	echo "Hozzáadva a dialout csoporthoz: a változás a következő bejelentkezéskor él."
+	echo "Added to the dialout group: log out and in again for it to take effect."
 fi
 
-echo "== Szolgáltatás =="
-mkdir -p "$HOME/.config/systemd/user"
-cp deploy/rigway.service "$HOME/.config/systemd/user/rigway.service"
-# Fusson bejelentkezés nélkül is (pl. fej nélküli Raspberry Pi-n).
-sudo loginctl enable-linger "$USER"
-systemctl --user daemon-reload
-systemctl --user enable --now rigway.service
-
-ip=$(hostname -I 2>/dev/null | awk '{print $1}')
 echo
-echo "Kész. Ezen a gépen nyisd meg böngészőben:  http://localhost:8080"
-echo "Más gépről előbb jelszó kell:  $HOME/.local/bin/rigway -set-password"
-echo "utána:  https://${ip:-localhost}:8443"
-echo "Napló:  journalctl --user -u rigway -f"
+echo "Done. Start it with:   $HOME/.local/bin/rigway"
+echo "then open:             http://localhost:8080"
+echo "For other machines set a password first:  $HOME/.local/bin/rigway -set-password"

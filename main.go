@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -67,9 +68,10 @@ func main() {
 	flag.BoolVar(&o.lanGateways, "lan-gateways", false, "make the CAT, Flrig and TCI gateways reachable from the network (without a password!)")
 	flag.DurationVar(&o.maxTX, "max-tx", 3*time.Minute, "transmit time limit (0 = none)")
 	flag.DurationVar(&o.poll, "poll", 250*time.Millisecond, "polling interval")
-	flag.StringVar(&o.rigctl, "rigctld", "rigctld", "path of the rigctld program")
+	flag.StringVar(&o.rigctl, "rigctld", "", "path of the rigctld program (default: the one next to Rigway, else from PATH)")
 	flag.Parse()
 	o.configPath = *cfgPath
+	o.rigctl = findRigctld(o.rigctl, exeDir(), runtime.GOOS)
 
 	if *showVer {
 		fmt.Println("Rigway " + version.String())

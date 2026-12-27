@@ -47,7 +47,9 @@ A böngészők a mikrofont csak HTTPS-en vagy `localhost`-on engedik. Ezért a R
 
 ## Telepítés és első indítás
 
-**Linux / Raspberry Pi (ajánlott):**
+**Kész csomagból:** a kiadások oldalán Linux (x86-64), 64 bites Raspberry Pi és Windows csomag van; a teendők a csomagban lévő `INSTALL.txt`-ben. A windowsos csomag a Hamlibet is tartalmazza.
+
+**Forrásból, Debianon / Ubuntun / Raspberry Pi OS-en:**
 
 ```sh
 git clone https://github.com/hg0mv/Rigway.git
@@ -55,7 +57,7 @@ cd Rigway
 ./deploy/install-linux.sh
 ```
 
-A szkript felteszi a szükséges csomagokat, lefordítja a programot, és rendszerszolgáltatásként elindítja, így bekapcsolás után magától fut.
+A szkript felteszi a szükséges csomagokat, és lefordítja a programot a `~/.local/bin` mappába. Szolgáltatást nem telepít.
 
 **Kézzel (bármely rendszeren):**
 
@@ -163,7 +165,8 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 - `config/` – a mentett beállítás
 - `access/` – jelszó, belépés, és hogy honnan érhetők el a kapuk
 - `setup/` – a varázsló adatai: Hamlib rádiólista, soros portok
-- `deploy/` – Linux-telepítő és systemd-szolgáltatás
+- `deploy/` – forrásból telepítő szkript, csomagkészítés és a csomag próbája
+- `.github/workflows/` – tesztek minden pushra, kiadás `v*` címkére
 - `audio/` – hangkártya (miniaudio), 48↔12 kHz FIR-átalakítás, teszthang
 - `web/` – HTTP API (JSON + Server-Sent Events), hang WebSocketen, HTTPS-tanúsítvány és a beágyazott felület
 

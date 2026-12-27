@@ -1,0 +1,34 @@
+Rigway – telepítés / installation
+=================================
+
+MAGYAR
+
+Linux és Raspberry Pi (64 bites; Debian 12, Ubuntu 22.04 vagy újabb):
+  1. Hamlib:        sudo apt install libhamlib-utils
+  2. Soros port:    sudo usermod -aG dialout $USER   (utána jelentkezz be újra)
+  3. Indítás:       ./rigway
+
+Windows (64 bites):
+  1. Csomagold ki a teljes mappát (a Hamlib benne van).
+  2. Indítsd el a rigway.exe programot. A Windows figyelmeztethet, mert a
+     program nincs aláírva; a tűzfal kérdésére elég a magánhálózatot engedni.
+  3. A rádió USB-illesztőprogramja (pl. Silicon Labs CP210x) legyen telepítve.
+
+Ezután a böngészőben: http://localhost:8080 – az első indításkor a
+beállítóvarázsló fogad. Más gépről csak jelszóval: rigway -set-password
+
+ENGLISH
+
+Linux and Raspberry Pi (64-bit; Debian 12, Ubuntu 22.04 or newer):
+  1. Hamlib:        sudo apt install libhamlib-utils
+  2. Serial port:   sudo usermod -aG dialout $USER   (then log in again)
+  3. Start:         ./rigway
+
+Windows (64-bit):
+  1. Unpack the whole folder (Hamlib is included).
+  2. Run rigway.exe. Windows may warn because the program is not signed; when
+     the firewall asks, allowing private networks is enough.
+  3. Install the radio's USB driver (e.g. Silicon Labs CP210x).
+
+Then open http://localhost:8080 in a browser; the setup page appears on the
+first start. Other machines need a password: rigway -set-password
