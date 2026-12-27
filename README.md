@@ -96,6 +96,13 @@ A Rigwayt futtató gépen minden jelszó nélkül megy. Más gépről (telefonr�
 
 A jelszót a futtató gépen a **Beállítás** oldal „Távoli elérés” részében, vagy képernyő nélküli gépen (pl. Raspberry Pi SSH-n) a `./rigway -set-password` paranccsal állíthatod be. Utána a másik gépen a `https://<a gép címe>:8443` címet nyisd meg; a saját aláírású tanúsítványra a böngésző egyszer rákérdez. A belépés 30 napig érvényes, a jelszó megváltoztatása mindenkit kiléptet. Törlés: üres sor a `-set-password`-nek, vagy a Beállítás oldal gombja. A jelszó kivonata a beállításfájl melletti `auth.json`-ba kerül, ezért `-config` használata esetén azt a `-set-password` mellett is add meg.
 
+A címben ki kell írni a `https://`-t. Ha a másik gépen üres marad az oldal vagy nem tölt be, valószínűleg tűzfal zárja el a portot. Ubuntun (`ufw`), ha a helyi hálózatod a 192.168.1.x:
+
+```sh
+sudo ufw allow from 192.168.1.0/24 to any port 8443 proto tcp
+sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
+```
+
 Ha ugyanezen a gépen fordított proxyt futtatsz a Rigway elé, a kérések helyinek látszanak, és a jelszó nem véd: ilyenkor a proxynak kell hitelesítenie.
 
 ## Kapcsolók
