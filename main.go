@@ -233,22 +233,26 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 			ptt = "RIG"
 		}
 		port, err := internalPort(o.intPort)
-		var d *rig.Daemon
-		if err == nil {
-			d, err = rig.StartDaemon(rctx, rig.DaemonConfig{
-				Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: port,
-				OnRestart: func() {
-					if h := radio.Load(); h != nil {
-						h.RadioRestarted()
-					}
-				},
-			})
-		}
 		if err != nil {
-			// Keep the UI up so the wizard can fix the settings.
 			log.Printf("rádió: %v", err)
 			wait.SetError("a rádió nem indult: " + err.Error())
 			<-rctx.Done()
+			wait.Close()
+			return
+		}
+		// Keep trying, with the UI up so the wizard can fix the settings.
+		d := rig.StartDaemonRetrying(rctx, rig.DaemonConfig{
+			Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: port,
+			OnRestart: func() {
+				if h := radio.Load(); h != nil {
+					h.RadioRestarted()
+				}
+			},
+		}, 5*time.Second, func(err error) {
+			log.Printf("rádió: %v (5 másodpercenként újrapróbálom)", err)
+			wait.SetError("a rádió nem indult, újrapróbálom: " + err.Error())
+		})
+		if d == nil { // new settings or shutdown
 			wait.Close()
 			return
 		}
