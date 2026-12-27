@@ -17,3 +17,10 @@ for (const [name, v] of [['light', vars(light)], ['dark', { ...vars(light), ...v
     }
   });
 }
+
+// The setup page has an element with the id "ptt" too (a choice, not the key).
+test('the big PTT button is styled on the control page only', () => {
+  const stray = [...css.matchAll(/^[^{}@/]*#(ptt|msg)\b[^{}]*(?=\{)/gm)]
+    .flatMap(m => m[0].split(',')).map(x => x.trim()).filter(x => /#(ptt|msg)\b/.test(x) && !x.startsWith('body.control') && !x.startsWith('body.onair'));
+  assert.deepStrictEqual(stray, []);
+});

@@ -1,122 +1,85 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rigway</title>
-<style>
-  :root { --bg:#0f1418; --panel:#182027; --line:#2a353f; --ink:#e6edf2; --quiet:#8b9aa6; --accent:#3fa9f5; --tx:#e5484d; --ok:#46a758; }
-  * { box-sizing: border-box; }
-  [hidden] { display:none !important; } /* also for elements given a display */
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; display:grid; gap:12px; }
-  header { display:flex; justify-content:space-between; align-items:center; }
-  h1 { font-size:18px; margin:0; font-weight:600; }
-  .status { font-size:13px; color:var(--quiet); display:flex; gap:12px; align-items:center; }
-  .dot { width:10px; height:10px; border-radius:50%; background:var(--tx); display:inline-block; }
-  .dot.on { background:var(--ok); }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  .freq { font-variant-numeric: tabular-nums; font-size: clamp(36px, 9vw, 64px); font-weight:600; letter-spacing:1px; text-align:center; }
-  .freq small { font-size: .4em; color:var(--quiet); margin-left:6px; }
-  .modeline { text-align:center; color:var(--quiet); font-size:14px; margin-top:4px; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .row.center { justify-content:center; }
-  button, select, input { font: inherit; color:var(--ink); background:#22303a; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
-  button:hover { border-color: var(--accent); }
-  button.sel { background: var(--accent); color:#04121c; border-color:var(--accent); }
-  input { width: 140px; }
-  .label { font-size:12px; color:var(--quiet); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
-  .meter { height:14px; background:#0b1014; border-radius:7px; overflow:hidden; border:1px solid var(--line); }
-  .meter > div { height:100%; width:0; background: linear-gradient(90deg, var(--ok), #c9c93a 70%, var(--tx)); transition: width .2s; }
-  .meterscale { position:relative; height:16px; font-size:11px; color:var(--quiet); margin-top:4px; }
-  .meterscale span { position:absolute; transform:translateX(-50%); }
-  .meterscale span:first-child { transform:none; } .meterscale span:last-child { transform:translateX(-100%); }
-  #ptt { width:100%; padding:22px; font-size:20px; font-weight:600; user-select:none; touch-action:none; }
-  #ptt.tx { background: var(--tx); border-color: var(--tx); color:#fff; }
-  #msg { min-height: 18px; font-size:13px; color: var(--tx); text-align:center; }
-  #wf { width:100%; height:180px; display:block; background:#05080a; border-radius:6px; image-rendering: pixelated; }
-  .wfscale { position:relative; height:16px; font-size:11px; color:var(--quiet); margin-top:4px; }
-  .wfscale span { position:absolute; transform:translateX(-50%); }
-  .note { font-size:12px; color:var(--quiet); margin:8px 0 0; }
-  label.check { display:flex; gap:6px; align-items:center; font-size:14px; }
-  input[type=range] { width:140px; padding:0; }
-  input[type=checkbox] { width:auto; }
-  .wfscale span, .meterscale span { white-space:nowrap; }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="control">
 <main>
-  <header>
-    <h1>Rigway</h1>
-    <div class="status"><span><span id="conn" class="dot"></span> <span id="conntext">Nincs kapcsolat</span></span><span id="cat">CAT-kliensek: 0</span><a href="/setup.html" style="color:var(--accent)">Beállítás</a></div>
+  <header class="top">
+    <h1>Rigway</h1><span class="sp"></span>
+    <span class="linkstate label"><span id="conn" class="dot"></span><span id="conntext" data-i18n="ui.disconnected">No connection</span></span>
+    <span id="cat" class="label"></span>
+    <span class="langs"><button type="button" data-lang="hu">HU</button><button type="button" data-lang="en">EN</button></span>
+    <a href="/setup.html" data-i18n="ui.setup_link">Setup</a>
   </header>
 
-  <section class="panel">
-    <div class="freq" id="freq">–<small>MHz</small></div>
-    <div class="modeline" id="modeline">–</div>
-  </section>
-
-  <section class="panel">
-    <div class="label">Hangolás</div>
-    <div class="row center">
+  <section>
+    <div class="dialhead">
+      <div class="readout">
+        <div class="label" id="modeline">–</div>
+        <div class="freq" id="freq">–</div>
+        <div class="label">kHz</div>
+      </div>
+      <div id="pttbar">
+        <button id="ptt"><b id="pttmain">PTT</b><small id="pttsub" data-i18n="ui.ptt.hold">hold down (or space)</small></button>
+        <div id="msg" role="status"></div>
+      </div>
+    </div>
+    <div class="dial" id="dial" aria-hidden="true"></div>
+    <div class="row tune">
       <button data-step="-1000">−1 kHz</button>
-      <button data-step="-s" aria-label="Le a lépésközzel">−</button>
-      <select id="step" aria-label="Lépésköz">
+      <button data-step="-s" data-i18n-aria-label="ui.tune.down" aria-label="Down one step">−</button>
+      <select id="step" data-i18n-aria-label="ui.tune.step" aria-label="Step">
         <option value="10">10 Hz</option><option value="100" selected>100 Hz</option>
         <option value="1000">1 kHz</option><option value="5000">5 kHz</option><option value="10000">10 kHz</option>
       </select>
-      <button data-step="s" aria-label="Fel a lépésközzel">+</button>
+      <button data-step="s" data-i18n-aria-label="ui.tune.up" aria-label="Up one step">+</button>
       <button data-step="1000">+1 kHz</button>
+      <span class="sp"></span>
+      <input id="khz" type="text" inputmode="decimal" data-i18n-placeholder="ui.tune.khz" placeholder="type kHz">
+      <button id="go" data-i18n="ui.tune.go">Go</button>
     </div>
-    <div class="row center" style="margin-top:10px">
-      <input id="khz" type="text" inputmode="decimal" placeholder="kHz, pl. 14074">
-      <button id="go">Ugrás</button>
-    </div>
-    <p style="font-size:12px;color:var(--quiet);text-align:center;margin:8px 0 0">Egérgörgővel a frekvencián is hangolhatsz a kiválasztott lépésközzel.</p>
+    <p class="note" data-i18n="ui.tune.wheel">The mouse wheel over the frequency tunes by the chosen step.</p>
   </section>
 
-  <section class="panel">
-    <div class="label">Sáv (FT8 frekvenciák)</div>
-    <div class="row" id="bands"></div>
-    <div class="label" style="margin-top:12px">Üzemmód</div>
-    <div class="row" id="modes"></div>
+  <section>
+    <div class="pick"><span class="label" data-i18n="ui.band">Band</span><div class="choices" id="bands"></div></div>
+    <div class="pick"><span class="label" data-i18n="ui.mode">Mode</span><div class="choices" id="modes"></div></div>
   </section>
 
-  <section class="panel">
-    <div class="label">S-méter</div>
-    <div class="meter"><div id="smeter"></div></div>
+  <section>
+    <div class="meterline"><span class="label" data-i18n="ui.smeter">S-meter</span><div class="bar"><div id="smeter"></div></div><b id="sval"></b></div>
     <div class="meterscale" id="mscale"></div>
   </section>
 
-  <section class="panel" id="audiopanel">
-    <div class="label">Hang és vízesés</div>
-    <div id="warnings" role="alert" style="color:var(--tx); font-size:13px; margin-bottom:8px" hidden></div>
+  <section id="audiopanel">
+    <div id="warnings" role="alert" hidden></div>
     <div class="row">
-      <button id="audiobtn">Hang bekapcsolása</button>
-      <label class="check">Hangerő <input id="vol" type="range" min="0" max="2" step="0.05" value="1"></label>
-      <label class="check"><input id="mic" type="checkbox"> Mikrofon adáskor</label>
+      <button id="audiobtn" data-i18n="ui.audio.on">Sound on</button>
+      <label class="check"><input id="mic" type="checkbox"> <span data-i18n="ui.mic.use">Microphone when transmitting</span></label>
+      <span class="sp"></span>
+      <label class="check"><span class="label" data-i18n="ui.audio.volume">Volume</span> <input id="vol" type="range" min="0" max="2" step="0.05" value="1"></label>
     </div>
-    <div class="row" style="margin-top:10px">
-      <label class="check">Mikrofonerősítés <input id="micgain" type="range" min="0" max="36" step="1" value="0"> <span id="micgainval">0 dB</span></label>
-    </div>
-    <div class="meter" style="margin-top:8px"><div id="micmeter"></div></div>
-    <p class="note" id="miclevel">Mikrofonszint: kapcsold be a mikrofont.</p>
-    <div class="meter" style="margin-top:8px"><div id="rxmeter"></div></div>
-    <p class="note" id="rxlevel">Vételi jel: kapcsold be a hangot.</p>
-    <div class="row" style="margin-top:10px">
-      <label class="check" id="capturerow" hidden>Vételi szint <input id="capture" type="range" min="0" max="100" step="1"> <span id="captureval"></span></label>
-      <label class="check" id="playbackrow" hidden>Adási szint <input id="playback" type="range" min="0" max="100" step="1"> <span id="playbackval"></span></label>
-    </div>
-    <canvas id="wf" width="512" height="180" style="margin-top:10px"></canvas>
+    <canvas id="wf" width="512" height="180"></canvas>
     <div class="wfscale" id="wfscale"></div>
+    <div class="bar" style="margin-top:8px"><div id="rxmeter"></div></div>
+    <p class="note" id="rxlevel" data-i18n="ui.rx.off">Received signal: turn the sound on.</p>
+    <div class="bar" style="margin-top:8px"><div id="micmeter"></div></div>
+    <p class="note" id="miclevel" data-i18n="ui.mic.off">Microphone level: turn the microphone on.</p>
+    <details id="levels">
+      <summary class="label" data-i18n="ui.levels">Levels and gain</summary>
+      <label class="check" id="capturerow" hidden><span class="label" data-i18n="ui.level.rx">Receive level</span> <input id="capture" type="range" min="0" max="100" step="1"> <span class="value" id="captureval"></span></label>
+      <label class="check" id="playbackrow" hidden><span class="label" data-i18n="ui.level.tx">Transmit level</span> <input id="playback" type="range" min="0" max="100" step="1"> <span class="value" id="playbackval"></span></label>
+      <label class="check"><span class="label" data-i18n="ui.mic.gain">Microphone gain</span> <input id="micgain" type="range" min="0" max="36" step="1" value="0"> <span class="value" id="micgainval">0 dB</span></label>
+    </details>
     <p class="note" id="audionote"></p>
   </section>
-
-  <section class="panel">
-    <button id="ptt">PTT – tartsd nyomva (vagy a szóközt)</button>
-    <div id="msg"></div>
-  </section>
 </main>
+<script src="/i18n.js"></script>
+<script src="/dial.js"></script>
 <script src="/micdsp.js"></script>
 <script>
 const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
@@ -130,30 +93,35 @@ for (const [t, db] of [["S1",-48],["S3",-36],["S5",-24],["S7",-12],["S9",0],["+2
   const e = document.createElement('span'); e.textContent = t; e.style.left = sPct(db) + '%'; $('#mscale').append(e);
 }
 
-function fmtFreq(hz) {
-  const mhz = Math.floor(hz / 1e6), khz = Math.floor(hz / 1e3) % 1000, h = hz % 1000;
-  return `${mhz}.${String(khz).padStart(3,'0')}.${String(h).padStart(3,'0')}`;
+const edges = { '160m': [1800, 2000], '80m': [3500, 4000], '40m': [7000, 7300], '30m': [10100, 10150], '20m': [14000, 14350], '17m': [18068, 18168], '15m': [21000, 21450], '12m': [24890, 24990], '10m': [28000, 29700], '6m': [50000, 54000], '2m': [144000, 148000] };
+const bandOf = hz => Object.keys(edges).find(b => hz >= edges[b][0] * 1000 && hz <= edges[b][1] * 1000) || '';
+function renderDial(hz) {
+  $('#dial').replaceChildren(...dialTicks(hz).map(k => {
+    const e = document.createElement('span'); e.style.left = k.pct + '%';
+    if (k.label) e.dataset.label = k.label;
+    return e;
+  }));
 }
 function msg(t) { $('#msg').textContent = t || ''; if (t) setTimeout(() => { if ($('#msg').textContent === t) $('#msg').textContent = ''; }, 4000); }
 
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
-  if (!r.ok) { const t = (await r.text()).trim(); msg(t || r.statusText); return false; }
+  if (!r.ok) { msg(await errorText(r)); return false; }
   return true;
 }
 const setFreq = hz => post('/api/freq', { hz: Math.round(hz) });
 
 for (const [name, hz] of bands) {
-  const b = document.createElement('button'); b.textContent = name; b.onclick = () => setFreq(hz); $('#bands').append(b);
+  const b = document.createElement('button'); b.textContent = name; b.className = 'choice'; b.dataset.band = name; b.onclick = () => setFreq(hz); $('#bands').append(b);
 }
 for (const [m, pb] of modes) {
-  const b = document.createElement('button'); b.textContent = m; b.dataset.mode = m;
+  const b = document.createElement('button'); b.textContent = m; b.dataset.mode = m; b.className = 'choice';
   b.onclick = () => post('/api/mode', { mode: m, passband: pb }); $('#modes').append(b);
 }
 function stepOf(v) { const s = Number($('#step').value); return v === 's' ? s : v === '-s' ? -s : Number(v); }
 document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => state.freq && setFreq(state.freq + stepOf(b.dataset.step)));
-$('#freq').addEventListener('wheel', e => { e.preventDefault(); if (!state.freq) return; const s = Number($('#step').value); setFreq(state.freq + (e.deltaY < 0 ? s : -s)); }, { passive: false });
-function go() { const v = parseFloat($('#khz').value.replace(',', '.')); if (!isNaN(v)) setFreq(v * 1000); }
+for (const tuned of [$('#freq'), $('#dial')]) tuned.addEventListener('wheel', e => { e.preventDefault(); if (!state.freq) return; const s = Number($('#step').value); setFreq(state.freq + (e.deltaY < 0 ? s : -s)); }, { passive: false });
+function go() { const v = parseKHz($('#khz').value, lang); if (!isNaN(v)) setFreq(v * 1000); }
 $('#go').onclick = go; $('#khz').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
 // PTT: hold the button or the space bar.
@@ -174,16 +142,30 @@ window.addEventListener('blur', () => ptt(false));
 function render(s) {
   state = s;
   $('#conn').classList.toggle('on', s.connected);
-  $('#conntext').textContent = s.connected ? 'Rádió csatlakoztatva' : ('Nincs kapcsolat' + (s.error ? ': ' + s.error : ''));
-  $('#cat').textContent = 'CAT-kliensek: ' + s.catClients;
-  if (s.freq) $('#freq').innerHTML = fmtFreq(s.freq) + '<small>MHz</small>';
-  $('#modeline').textContent = s.mode ? `${s.mode}${s.passband ? ' · ' + s.passband + ' Hz' : ''}` : '–';
-  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('sel', b.dataset.mode === s.mode));
-  const pct = s.strength === undefined ? 0 : sPct(s.strength);
-  $('#smeter').style.width = pct + '%';
-  pttBtn.classList.toggle('tx', s.ptt);
+  delete $('#conntext').dataset.i18n;
+  $('#conntext').textContent = s.connected ? t('ui.connected') : t('ui.disconnected') + (s.error ? ': ' + tm(s.error) : '');
+  $('#cat').textContent = t('ui.cat', { n: s.catClients || 0 });
+  $('#freq').textContent = fmtKHz(s.freq, lang);
+  renderDial(s.freq);
+  const band = s.freq ? bandOf(s.freq) : '';
+  $('#modeline').textContent = [band, s.mode, s.passband ? s.passband + ' Hz' : ''].filter(Boolean).join(' · ') || '–';
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === s.mode));
+  document.querySelectorAll('[data-band]').forEach(b => b.setAttribute('aria-pressed', b.dataset.band === band));
+  $('#smeter').style.width = (s.strength === undefined ? 0 : sPct(s.strength)) + '%';
+  $('#sval').textContent = sUnit(s.strength);
+  // On a phone the rows scroll: keep the chosen band and mode in sight.
+  for (const row of [$('#bands'), $('#modes')]) {
+    const chosen = row.querySelector('[aria-pressed=true]');
+    if (chosen && row.dataset.shown !== chosen.textContent) {
+      row.dataset.shown = chosen.textContent;
+      row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chosen.offsetWidth) / 2;
+    }
+  }
+  document.body.classList.toggle('onair', !!s.ptt);
   const mine = s.pttOwner === 'web:' + id;
-  pttBtn.textContent = s.ptt ? (mine ? 'ADÁS – engedd el a vételhez' : `Adás folyik (${s.pttOwner || 'rádió'})`) : 'PTT – tartsd nyomva (vagy a szóközt)';
+  delete $('#pttsub').dataset.i18n;
+  $('#pttmain').textContent = s.ptt ? t('ui.ptt.tx') : 'PTT';
+  $('#pttsub').textContent = !s.ptt ? t('ui.ptt.hold') : mine ? t('ui.ptt.release') : t('ui.ptt.other', { owner: s.pttOwner || t('ui.ptt.radio') });
 }
 
 function connect() {
@@ -191,16 +173,15 @@ function connect() {
   es.onopen = () => loadInfo();
   es.onmessage = e => render(JSON.parse(e.data));
   es.onerror = () => {
-    render({ ...state, connected: false, error: 'a szerver nem érhető el' });
+    render({ ...state, connected: false, error: { code: 'ui.server_unreachable', text: 'The server cannot be reached.' } });
     // The session may have ended (password changed or expired): log in again.
     fetch('/api/auth').then(async r => {
       if (r.status === 401) location.href = '/login.html';
       // The password was removed: say why, not just that nothing answers.
-      else if (r.status === 403) render({ ...state, connected: false, error: (await r.text()).trim() });
+      else if (r.status === 403) render({ ...state, connected: false, error: { text: await errorText(r) } });
     }).catch(() => {});
   };
 }
-connect();
 
 // ---- Audio: RX playback, waterfall, TX microphone ------------------------
 const RATE = 12000;
@@ -265,10 +246,10 @@ function loadInfo() { fetch('/api/info').then(r => r.json()).then(info => {
   $('#audiobtn').disabled = false; $('#mic').disabled = false; $('#audionote').textContent = '';
   if (!info.audio) {
     $('#audiobtn').disabled = true; $('#mic').disabled = true;
-    $('#audionote').textContent = 'A hang ki van kapcsolva. A Beállítás oldalon választhatsz hangkártyát.';
+    $('#audionote').textContent = t('ui.audio.disabled');
   } else if (!window.isSecureContext) {
     $('#mic').disabled = true;
-    $('#audionote').textContent = 'A mikrofonhoz HTTPS kell: nyisd meg a https://' + location.hostname + ':8443 címet.';
+    $('#audionote').textContent = t('ui.mic.https', { url: 'https://' + location.hostname + ':8443' });
   }
 }).catch(() => {}); }
 
@@ -289,8 +270,8 @@ async function startAudio() {
     showRxLevel(peakDb(s));
     window.rigwayStats.rxFrames++;
   };
-  aws.onclose = () => { if (ac) { msg('A hangkapcsolat megszakadt'); stopAudio(); } };
-  $('#audiobtn').textContent = 'Hang kikapcsolása';
+  aws.onclose = () => { if (ac) { msg(t('ui.audio.lost')); stopAudio(); } };
+  $('#audiobtn').textContent = t('ui.audio.off');
   requestAnimationFrame(drawWaterfall);
 }
 
@@ -300,11 +281,11 @@ function stopAudio() {
   if (a) a.close();
   stopMic(); $('#mic').checked = false;
   rxPeak = -90; $('#rxmeter').style.width = '0';
-  $('#rxlevel').textContent = 'Vételi jel: kapcsold be a hangot.';
-  $('#audiobtn').textContent = 'Hang bekapcsolása';
+  $('#rxlevel').textContent = t('ui.rx.off');
+  $('#audiobtn').textContent = t('ui.audio.on');
 }
 
-$('#audiobtn').onclick = () => (ac ? stopAudio() : startAudio().catch(e => msg('Hang: ' + e.message)));
+$('#audiobtn').onclick = () => (ac ? stopAudio() : startAudio().catch(e => msg(t('ui.audio.error', { error: e.message }))));
 $('#vol').oninput = () => { if (gain) gain.gain.value = Number($('#vol').value); };
 
 async function startMic() {
@@ -327,7 +308,7 @@ function stopMic() {
   if (micCtx) micCtx.close();
   micStream = null; micCtx = null;
   micPeak = -90; $('#micmeter').style.width = '0';
-  $('#miclevel').textContent = 'Mikrofonszint: kapcsold be a mikrofont.';
+  $('#miclevel').textContent = t('ui.mic.off');
 }
 
 let rxPeak = -90, rxClippedAt = 0;
@@ -335,8 +316,9 @@ function showRxLevel(db) {
   rxPeak = Math.max(db, rxPeak - 0.4);
   if (db > -1) rxClippedAt = Date.now();
   $('#rxmeter').style.width = Math.max(0, Math.min(100, (rxPeak + 60) / 60 * 100)) + '%';
-  $('#rxlevel').textContent = `Vételi jel: ${Math.round(rxPeak)} dBFS` +
-    (Date.now() - rxClippedAt < 1500 ? ' – túlvezérelt, vedd lejjebb a vételi szintet' : '');
+  delete $('#rxlevel').dataset.i18n;
+  $('#rxlevel').textContent = t('ui.rx.level', { db: Math.round(rxPeak) }) +
+    (Date.now() - rxClippedAt < 1500 ? ' – ' + t('ui.rx.clipped') : '');
 }
 
 // The sound card's levels in the system, and what could put foreign sound
@@ -361,12 +343,11 @@ async function pollMixer() {
         if (v !== null && v !== undefined && !s.held && Date.now() - s.touched > 2000) s.show(Math.min(100, Math.round(v * 100)));
       }
       $('#warnings').hidden = !(m.warnings && m.warnings.length);
-      $('#warnings').replaceChildren(...(m.warnings || []).map(t => Object.assign(document.createElement('div'), { textContent: '⚠ ' + t })));
+      $('#warnings').replaceChildren(...(m.warnings || []).map(w => Object.assign(document.createElement('div'), { textContent: '⚠ ' + tm(w) })));
     }
   } catch { /* the event stream already says the server is gone */ }
   setTimeout(pollMixer, 5000);
 }
-pollMixer();
 
 // The peak falls back slowly so that it can be read.
 let micPeak = -90, micClippedAt = 0;
@@ -374,19 +355,32 @@ function showMicLevel({ peakDb, clipped }) {
   micPeak = Math.max(peakDb, micPeak - 0.4);
   if (clipped) micClippedAt = Date.now();
   $('#micmeter').style.width = Math.max(0, Math.min(100, (micPeak + 60) / 60 * 100)) + '%';
-  $('#miclevel').textContent = `Mikrofonszint: ${Math.round(micPeak)} dBFS` +
-    (Date.now() - micClippedAt < 1500 ? ' – TÚLVEZÉRELT, vedd lejjebb' : ' (beszéd közben −12 és −6 között jó)');
+  delete $('#miclevel').dataset.i18n;
+  $('#miclevel').textContent = t('ui.mic.level', { db: Math.round(micPeak) }) +
+    (Date.now() - micClippedAt < 1500 ? ' – ' + t('ui.mic.clipped') : ' (' + t('ui.mic.good') + ')');
 }
 
 function setMicGain(v) { $('#micgain').value = v; $('#micgainval').textContent = $('#micgain').value + ' dB'; }
 setMicGain(localStorage.getItem('micGain') || 0);
 $('#micgain').oninput = () => { setMicGain($('#micgain').value); localStorage.setItem('micGain', $('#micgain').value); };
-$('#mic').onchange = e => { if (e.target.checked) startMic().catch(err => { msg('Mikrofon: ' + err.message); e.target.checked = false; }); else stopMic(); };
+$('#mic').onchange = e => { if (e.target.checked) startMic().catch(err => { msg(t('ui.mic.error', { error: err.message })); e.target.checked = false; }); else stopMic(); };
 
 const wf = $('#wf'), wctx = wf.getContext('2d');
-function color(v) { // 0..255 -> dark blue, cyan, yellow, red
-  const t = v / 255;
-  return [Math.min(255, Math.max(0, 765 * t - 382)), Math.min(255, Math.max(0, t < 0.75 ? 340 * t : 255 - 600 * (t - 0.75))), Math.min(255, Math.max(0, t < 0.4 ? 60 + 480 * t : 255 - 640 * (t - 0.4)))];
+// Paper, ink, signal colour: the stronger the signal, the further along.
+let palette;
+function readPalette() {
+  const css = getComputedStyle(document.documentElement);
+  palette = ['--bg', '--ink', '--accent'].map(n => {
+    const hex = css.getPropertyValue(n).trim();
+    return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  });
+}
+readPalette();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readPalette);
+function color(v) { // 0..255
+  const x = v / 255, [from, to] = x < 0.65 ? [palette[0], palette[1]] : [palette[1], palette[2]];
+  const k = x < 0.65 ? x / 0.65 : (x - 0.65) / 0.35;
+  return from.map((c, i) => c + (to[i] - c) * k);
 }
 const row = wctx.createImageData(wf.width, 1);
 function drawWaterfall() {
@@ -401,6 +395,18 @@ function drawWaterfall() {
   wctx.putImageData(row, 0, 0);
   requestAnimationFrame(drawWaterfall);
 }
+
+// The sliders are folded away on a phone.
+$('#levels').open = matchMedia('(min-width: 641px)').matches;
+
+// Everything that writes text waits for the dictionary; the PTT handlers
+// above do not. A dictionary that arrives late redraws the state.
+initI18n().then(() => {
+  render(state);
+  connect();
+  pollMixer();
+  document.addEventListener('i18n', () => render(state));
+});
 </script>
 </body>
 </html>

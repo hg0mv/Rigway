@@ -20,7 +20,7 @@ func TestPageKeysExist(t *testing.T) {
 		t.Fatal(err)
 	}
 	use := regexp.MustCompile(`data-i18n(?:-placeholder|-aria-label|-title)?="([^"]+)"|\bt\('([^']+)'`)
-	for _, page := range []string{"login.html", "setup.html"} {
+	for _, page := range []string{"login.html", "setup.html", "index.html"} {
 		src, err := static.ReadFile("static/" + page)
 		if err != nil {
 			t.Fatal(err)

@@ -105,9 +105,13 @@ sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
 
 Ha ugyanezen a gépen fordított proxyt futtatsz a Rigway elé, a kérések helyinek látszanak, és a jelszó nem véd: ilyenkor a proxynak kell hitelesítenie.
 
+## Nyelv és megjelenés
+
+A felület magyar nyelvű böngészőben magyarul, minden másban angolul jelenik meg; a HU/EN kapcsolóval felülírható (a váltás újratölti az oldalt). A sötét változat a rendszer beállítását követi. A napló és a parancssor angol. A szövegek a `msg/hu.json` és `msg/en.json` fájlban vannak.
+
 ## Hangszintek és figyelmeztetések
 
-A webes felület a „Hang és vízesés” részben mutatja a vételi jelet, és ha PipeWire fut (`pw-dump`, `wpctl`), a „Vételi szint” és „Adási szint” csúszkával a rádió hangkártyájának rendszerbeli szintjét állítja. Ha a vételi jel túlvezérelt, a vételi szintet vedd lejjebb. PipeWire nélkül (pl. Windowson) a csúszkák nem látszanak.
+A webes felület a vízesés alatt mutatja a vételi jelet, és ha PipeWire fut (`pw-dump`, `wpctl`), a „Szintek és erősítés” rész „Vételi szint” és „Adási szint” csúszkájával a rádió hangkártyájának rendszerbeli szintjét állítja. Ha a vételi jel túlvezérelt, a vételi szintet vedd lejjebb. PipeWire nélkül (pl. Windowson) a csúszkák nem látszanak.
 
 Ugyanitt figyelmeztetés jelenik meg, ha a rádió hangkártyája a rendszer alapértelmezett kimenete, más program van rákötve, vagy némítva van. Ilyenkor a rendszer hangjai adásba mehetnek.
 

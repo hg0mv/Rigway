@@ -23,6 +23,7 @@ h1 { font-size: 22px; }
 h2 { font-size: 17px; margin-bottom: 10px; }
 a { color: var(--ink); }
 .top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+header.top + p { margin-top: 12px; }
 .sp { flex: 1; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 section { padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -48,3 +49,56 @@ input[type=range] { accent-color: var(--accent); padding: 0; border: 0; min-widt
 .choice[aria-pressed=true], .langs button[aria-pressed=true] { border-bottom-color: var(--accent); font-weight: 700; }
 .langs { display: flex; gap: 2px; }
 .langs button { font-size: 12px; }
+
+/* The control page. */
+.dialhead { display: flex; gap: 16px; align-items: center; }
+.readout { flex: 1; min-width: 0; }
+.freq { font-family: var(--serif); font-size: clamp(42px, 11vw, 66px); line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dial { position: relative; height: 40px; margin: 10px 0 12px; overflow: hidden; }
+.dial span { position: absolute; bottom: 14px; width: 1px; height: 12px; background: var(--ink); }
+.dial span[data-label] { height: 18px; }
+.dial span[data-label]::after { content: attr(data-label); position: absolute; top: 100%; transform: translateX(-50%); font-size: 10px; color: var(--quiet); padding-top: 2px; }
+.dial::after { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 12px; width: 3px; background: var(--accent); }
+#khz { width: 130px; }
+.pick { display: flex; gap: 8px; align-items: center; }
+.pick > .label { width: 48px; flex: none; }
+.choices { display: flex; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.bar { height: 8px; background: var(--track); flex: 1; min-width: 80px; }
+.bar > div { height: 100%; width: 0; background: var(--ink); transition: width .2s; }
+.meterline { display: flex; gap: 10px; align-items: center; }
+.meterscale, .wfscale { position: relative; height: 16px; font-size: 10px; color: var(--quiet); margin-top: 4px; }
+.meterscale span, .wfscale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.meterscale span:first-child { transform: none; }
+.meterscale span:last-child { transform: translateX(-100%); }
+.check { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+#wf { width: 100%; height: 180px; display: block; background: var(--bg); border: 1px solid var(--ink); image-rendering: pixelated; margin-top: 10px; }
+#warnings { border-left: 4px solid var(--accent); padding: 4px 10px; margin-bottom: 10px; font-size: 13px; }
+#levels { margin-top: 12px; }
+#levels summary { cursor: pointer; }
+#levels .check { margin-top: 10px; }
+#levels .check input { flex: 1; }
+#levels .check .label { width: 150px; flex: none; }
+#levels .check .value { width: 48px; text-align: right; }
+.linkstate { display: flex; gap: 6px; align-items: center; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); flex: none; }
+.dot.on { background: var(--ok); }
+
+body.control #pttbar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+body.control #ptt { width: 118px; height: 118px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; user-select: none; touch-action: none; }
+body.control #ptt b { font-size: 20px; }
+body.control #ptt small { font-size: 11px; line-height: 1.2; }
+body.control #msg { min-height: 18px; max-width: 180px; font-size: 13px; color: var(--bad); text-align: center; }
+body.onair .top { border-bottom-color: var(--onair); }
+body.onair #ptt { background: var(--onair); color: var(--on-onair); }
+
+@media (max-width: 640px) {
+  body.control main { padding-bottom: 150px; }
+  .choices { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .choices > * { flex: none; }
+  #levels .check { flex-wrap: wrap; }
+  #levels .check .label { width: 100%; }
+  .tune button, .tune select { padding: 6px 8px; }
+  body.control #pttbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); z-index: 1; }
+  body.control #ptt { width: 100%; height: 76px; border-radius: 40px; }
+  body.control #msg { max-width: none; }
+}
