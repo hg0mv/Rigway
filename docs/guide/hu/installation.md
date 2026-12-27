@@ -37,7 +37,7 @@ Ezután nyisd meg a böngészőben a http://localhost:8080 címet. A programot `
 
 ## Fordítás forrásból
 
-Go 1.22 vagy újabb, C-fordító (a hangkártya-támogatáshoz) és Hamlib kell. Debianon, Ubuntun vagy Raspberry Pi OS-en:
+Go 1.24 vagy újabb, C-fordító (a hangkártya-támogatáshoz) és Hamlib kell. Debianon, Ubuntun vagy Raspberry Pi OS-en:
 
 ```sh
 git clone https://github.com/hg0mv/Rigway.git

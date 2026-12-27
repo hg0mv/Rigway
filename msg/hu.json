@@ -43,6 +43,7 @@
   "state.connecting": "csatlakozás a rádióhoz…",
   "state.start_failed": "a rádió nem indult: {cause}",
   "state.retrying": "a rádió nem indult, újrapróbálom: {cause}",
+  "remote.server_unreachable": "a jelző szerver nem érhető el: {cause}",
   "ui.server_unreachable": "A szerver nem érhető el.",
   "ui.login.title": "Rigway – belépés",
   "ui.login.password": "Jelszó",

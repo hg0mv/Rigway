@@ -37,7 +37,7 @@ Then open http://localhost:8080 in a browser. Stop the program with `Ctrl+C`.
 
 ## Building from source
 
-You need Go 1.22 or newer, a C compiler (for sound card support) and Hamlib. On Debian, Ubuntu or Raspberry Pi OS:
+You need Go 1.24 or newer, a C compiler (for sound card support) and Hamlib. On Debian, Ubuntu or Raspberry Pi OS:
 
 ```sh
 git clone https://github.com/hg0mv/Rigway.git

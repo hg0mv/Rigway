@@ -43,6 +43,7 @@
   "state.connecting": "connecting to the radio…",
   "state.start_failed": "the radio did not start: {cause}",
   "state.retrying": "the radio did not start, retrying: {cause}",
+  "remote.server_unreachable": "the signalling server cannot be reached: {cause}",
   "ui.server_unreachable": "The server cannot be reached.",
   "ui.login.title": "Rigway – log in",
   "ui.login.password": "Password",
