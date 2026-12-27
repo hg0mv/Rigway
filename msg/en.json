@@ -50,6 +50,7 @@
   "ui.update.enable": "Tell me when there is a new version",
   "ui.update.note": "Rigway then asks GitHub once a day, and GitHub sees this machine's IP address. Nothing is downloaded.",
   "ui.update.out": "Rigway {version} is out",
+  "ui.update.checking": "Looking…",
   "ui.update.current": "No newer version is known.",
   "remote.local_only": "phone access can only be set up on the machine running Rigway",
   "remote.bad_settings": "check the addresses: the server is https, STUN starts with stun:, a relay with turn: and needs a user and a password",

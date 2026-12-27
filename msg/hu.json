@@ -50,6 +50,7 @@
   "ui.update.enable": "Szóljon, ha van új verzió",
   "ui.update.note": "Ekkor a Rigway naponta egyszer megkérdezi a GitHubot, amely látja ennek a gépnek az IP-címét. Semmit nem tölt le.",
   "ui.update.out": "Megjelent a Rigway {version}",
+  "ui.update.checking": "Keresés…",
   "ui.update.current": "Újabb verzióról nincs hír.",
   "remote.local_only": "a telefonos elérés csak a Rigwayt futtató gépen állítható be",
   "remote.bad_settings": "ellenőrizd a címeket: a szerver https, a STUN stun:, a relé turn: kezdetű, és felhasználó meg jelszó kell hozzá",

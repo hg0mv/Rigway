@@ -28,10 +28,11 @@ const (
 // State is what the interface shows. Version and URL are empty unless a newer
 // release is known.
 type State struct {
-	Enabled bool         `json:"enabled"`
-	Version string       `json:"version"`
-	URL     string       `json:"url"`
-	Error   *msg.Message `json:"error"`
+	Enabled  bool         `json:"enabled"`
+	Checking bool         `json:"checking"` // GitHub is being asked just now
+	Version  string       `json:"version"`
+	URL      string       `json:"url"`
+	Error    *msg.Message `json:"error"`
 }
 
 // Checker keeps the answer of the last look.
@@ -94,7 +95,7 @@ func (c *Checker) Set(enabled bool) error {
 		return err
 	}
 	c.set++
-	c.state.Enabled, c.state.Error = enabled, nil
+	c.state.Enabled, c.state.Checking, c.state.Error = enabled, enabled, nil
 	if !enabled {
 		c.state.Version, c.state.URL = "", ""
 		return nil
@@ -114,6 +115,7 @@ func (c *Checker) State() State {
 func (c *Checker) check(ctx context.Context) {
 	c.mu.Lock()
 	on, set := c.state.Enabled, c.set
+	c.state.Checking = on
 	c.mu.Unlock()
 	if !on {
 		return
@@ -124,6 +126,7 @@ func (c *Checker) check(ctx context.Context) {
 	if set != c.set || ctx.Err() != nil {
 		return
 	}
+	c.state.Checking = false
 	if err != nil {
 		c.state.Error = msg.Wrap("update.failed", err) // what was known stays
 		return

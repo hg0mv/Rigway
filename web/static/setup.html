@@ -239,24 +239,24 @@ $('#phoneform').onsubmit = e => { e.preventDefault(); savePhone(false); };
 $('#phoneon').onchange = () => savePhone(false);
 $('#revoke').onclick = () => { if (confirm(t('ui.phone.confirm_revoke'))) savePhone(true); };
 // A newer release: told, never downloaded. Only this machine turns it on.
+let again = 0;
 function showUpdates(u) {
   $('#updates').hidden = false;
   $('#updateon').checked = u.enabled;
-  const state = $('#updatestate');
-  state.className = u.error ? 'hint bad' : 'hint';
-  if (u.version) {
-    const a = document.createElement('a'); a.href = u.url; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = t('ui.update.out', { version: u.version });
-    state.replaceChildren(a);
-  } else state.textContent = u.error ? tm(u.error) : u.enabled ? t('ui.update.current') : '';
+  const parts = [], say = (textContent, className) => parts.push(Object.assign(document.createElement('span'), { textContent: textContent + ' ', className: className || '' }));
+  if (u.version) parts.push(Object.assign(document.createElement('a'), { textContent: t('ui.update.out', { version: u.version }), href: u.url, target: '_blank', rel: 'noopener' }), document.createTextNode(' '));
+  if (u.checking) say(t('ui.update.checking'));
+  else if (u.error) say(tm(u.error), 'bad');
+  else if (u.enabled && !u.version) say(t('ui.update.current'));
+  $('#updatestate').replaceChildren(...parts);
+  clearTimeout(again);
+  if (u.checking) again = setTimeout(loadUpdates, 2000);
 }
 const loadUpdates = () => getJSON('/api/update').then(showUpdates).catch(() => {});
 $('#updateon').onchange = async () => {
   const r = await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: $('#updateon').checked }) });
   if (!r.ok) { $('#updatestate').className = 'hint bad'; $('#updatestate').textContent = await errorText(r); return; }
   showUpdates(await r.json());
-  // The answer of GitHub comes a little later.
-  setTimeout(loadUpdates, 2000); setTimeout(loadUpdates, 8000);
 };
 getJSON('/api/auth').then(async a => {
   if (!a.local) return;

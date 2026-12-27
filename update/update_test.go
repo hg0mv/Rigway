@@ -196,3 +196,23 @@ func TestDamagedSettingsAreOff(t *testing.T) {
 		t.Fatal("not repaired")
 	}
 }
+
+// The setup page must not call it "nothing new" before there is an answer.
+func TestSaysWhileItIsAsking(t *testing.T) {
+	g := fake(t, later)
+	g.hold = make(chan struct{})
+	c := checker(t, g)
+	_ = c.Set(true)
+	if !c.State().Checking {
+		t.Fatal("not checking right after it was turned on")
+	}
+	close(g.hold)
+	wait(t, "end of the check", func() bool { return !c.State().Checking })
+	if c.State().Version != "0.4.1" {
+		t.Fatalf("%+v", c.State())
+	}
+	_ = c.Set(false)
+	if c.State().Checking {
+		t.Error("checking while off")
+	}
+}
