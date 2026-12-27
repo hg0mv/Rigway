@@ -91,6 +91,12 @@
       <div class="row" style="margin-top:10px"><button data-i18n="ui.phone.save">Save</button><span id="phoneresult" role="status"></span></div>
     </form>
   </section>
+  <section id="updates" hidden>
+    <h2 data-i18n="ui.update.title">New versions</h2>
+    <label class="check"><input type="checkbox" id="updateon"> <span data-i18n="ui.update.enable">Tell me when there is a new version</span></label>
+    <p class="hint" data-i18n="ui.update.note">Rigway then asks GitHub once a day, and GitHub sees this machine's IP address. Nothing is downloaded.</p>
+    <p class="hint" id="updatestate" role="status"></p>
+  </section>
   <footer class="note" id="version"></footer>
 </main>
 <script src="/i18n.js"></script>
@@ -232,8 +238,29 @@ async function savePhone(newSecret) {
 $('#phoneform').onsubmit = e => { e.preventDefault(); savePhone(false); };
 $('#phoneon').onchange = () => savePhone(false);
 $('#revoke').onclick = () => { if (confirm(t('ui.phone.confirm_revoke'))) savePhone(true); };
+// A newer release: told, never downloaded. Only this machine turns it on.
+function showUpdates(u) {
+  $('#updates').hidden = false;
+  $('#updateon').checked = u.enabled;
+  const state = $('#updatestate');
+  state.className = u.error ? 'hint bad' : 'hint';
+  if (u.version) {
+    const a = document.createElement('a'); a.href = u.url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = t('ui.update.out', { version: u.version });
+    state.replaceChildren(a);
+  } else state.textContent = u.error ? tm(u.error) : u.enabled ? t('ui.update.current') : '';
+}
+const loadUpdates = () => getJSON('/api/update').then(showUpdates).catch(() => {});
+$('#updateon').onchange = async () => {
+  const r = await fetch('/api/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: $('#updateon').checked }) });
+  if (!r.ok) { $('#updatestate').className = 'hint bad'; $('#updatestate').textContent = await errorText(r); return; }
+  showUpdates(await r.json());
+  // The answer of GitHub comes a little later.
+  setTimeout(loadUpdates, 2000); setTimeout(loadUpdates, 8000);
+};
 getJSON('/api/auth').then(async a => {
   if (!a.local) return;
+  loadUpdates();
   fillPhone(await getJSON('/api/remote'));
   setInterval(() => getJSON('/api/remote').then(showPhone).catch(() => {}), 5000);
 }).catch(() => {});

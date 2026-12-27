@@ -34,6 +34,7 @@ import (
 	"github.com/hg0mv/Rigway/remote"
 	"github.com/hg0mv/Rigway/rig"
 	"github.com/hg0mv/Rigway/setup"
+	newrelease "github.com/hg0mv/Rigway/update" // the tests have an "update" flag
 	"github.com/hg0mv/Rigway/version"
 	"github.com/hg0mv/Rigway/web"
 )
@@ -130,7 +131,15 @@ func main() {
 	var sound atomic.Pointer[audio.Engine]
 	phones := remote.NewAgent(radio.Load, sound.Load)
 	phoneSettings := web.RemoteSettings(remotePath, phones)
+	// Says when a newer release is out, if the owner turned that on.
+	updates := newrelease.New(filepath.Join(filepath.Dir(o.configPath), "update.json"), version.Number)
+	go updates.Run(ctx)
+	updateSettings := web.UpdateSettings(updates)
 	front := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/update" {
+			updateSettings.ServeHTTP(w, r)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/remote") {
 			phoneSettings.ServeHTTP(w, r)
 			return

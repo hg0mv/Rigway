@@ -15,6 +15,7 @@
     <span class="langs"><button type="button" data-lang="hu">HU</button><button type="button" data-lang="en">EN</button></span>
     <a href="/setup.html" data-i18n="ui.setup_link">Setup</a>
   </header>
+  <p class="note" id="update" hidden><a id="updatelink" target="_blank" rel="noopener"></a></p>
 
   <!-- controls -->
   <section>
@@ -186,6 +187,20 @@ for (let k = 0; k <= 6; k++) {
   if (k === 0) e.style.transform = 'none'; if (k === 6) e.style.transform = 'translateX(-100%)';
   $('#wfscale').append(e);
 }
+
+// A newer release, if Rigway was asked to look for one.
+let newer = '';
+function showUpdate() {
+  $('#updatelink').textContent = newer ? t('ui.update.out', { version: newer }) : '';
+  $('#update').hidden = !newer;
+}
+function loadUpdate() { fetch('/api/update').then(r => r.json()).then(u => {
+  newer = u.version || '';
+  if (newer) $('#updatelink').href = u.url;
+  showUpdate();
+}).catch(() => {}); }
+loadUpdate();
+setInterval(loadUpdate, 3600000);
 
 // Asked again on every (re)connection: the server may have gained a sound
 // card since the page was opened.

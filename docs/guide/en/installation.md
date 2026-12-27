@@ -49,6 +49,8 @@ On other systems: `go build -o rigway .` (on Windows with MinGW-w64, on macOS wi
 
 ## Updating and removing
 
+Rigway can tell you when a new version is out: on the machine running it, open **Setup → New versions** and tick **Tell me when there is a new version**. It is off until you do. Rigway then asks GitHub at start and once a day, and GitHub sees your IP address; nothing is downloaded or installed, you get a link to the release.
+
 To update, unpack the new package and use it instead of the old one. Your settings are kept in `~/.config/rigway` (Windows: `%AppData%\rigway`). To remove Rigway, delete the program folder and that settings folder.
 
 Next: [connecting the radio](connecting.md).
