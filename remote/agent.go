@@ -147,6 +147,9 @@ func (a *Agent) call(ctx context.Context, url string, in, out any) error {
 	if err != nil {
 		return err
 	}
+	if in != nil {
+		req.Header.Set("Content-Type", "application/json") // some hostings insist
+	}
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return err

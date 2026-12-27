@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -431,4 +432,22 @@ func abandon(t *testing.T, s Settings) {
 		}
 	}
 	t.Fatal("the abandoned offer got no answer")
+}
+
+// A shared hosting was seen to answer 502 to every POST that does not say
+// what it carries: the phone's offer arrived, Rigway's answer never did.
+func TestPostsSayTheirContentType(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Content-Type")
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer srv.Close()
+	var out struct{}
+	if err := NewAgent(nil).call(context.Background(), srv.URL, signal{V: 1}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if got != "application/json" {
+		t.Errorf("Content-Type %q", got)
+	}
 }
