@@ -8,11 +8,11 @@ const settle = () => new Promise(r => setImmediate(r));
 // setup gives a sound whose microphone is granted when allow() is called, or
 // at once; refuse makes it denied.
 function setup({ refuse = false, later = false } = {}) {
-  const got = { sent: [], talk: [], notes: [], asked: [], stopped: 0, contexts: 0, closed: 0, played: 0 };
+  const got = { sent: [], talk: [], notes: [], asked: [], stopped: 0, contexts: 0, closed: 0, played: 0, resumed: 0 };
   const node = () => ({ connect() {}, frequency: {}, gain: {}, fftSize: 0, getFloatTimeDomainData() {} });
   class Context {
     constructor() { got.contexts++; }
-    async resume() {}
+    async resume() { got.resumed++; }
     async close() { got.closed++; }
     createMediaStreamSource() { return node(); }
     createBiquadFilter() { return (got.filter = node()); }
@@ -21,7 +21,8 @@ function setup({ refuse = false, later = false } = {}) {
     createMediaStreamDestination() { return { stream: { getAudioTracks: () => ['processed'] } }; }
   }
   let allow;
-  const stream = { getTracks: () => [{ stop: () => got.stopped++ }] };
+  const track = { stop: () => got.stopped++ };
+  const stream = { getTracks: () => [track] };
   const mediaDevices = {
     getUserMedia: c => {
       got.asked.push(c);
@@ -34,7 +35,7 @@ function setup({ refuse = false, later = false } = {}) {
     mediaDevices, AudioContext: Context, MediaStream: class { constructor(t) { this.tracks = t; } }, player,
     send: c => got.sent.push(c), talk: t => got.talk.push(t), level() {}, note: k => got.notes.push(k), changed() {}, frame() {},
   });
-  return { got, sound, player, allow: () => allow() };
+  return { got, sound, player, track, allow: () => allow() };
 }
 
 test('start asks for the radio\'s sound and the raw microphone', async () => {
@@ -116,4 +117,32 @@ test('a page put away gets no sound until it is back', async () => {
   sound.away(true);
   sound.away(false);
   assert.deepStrictEqual(got.sent.map(c => c.on), [true, false, true]);
+});
+
+// iOS stops audio for a call or a locked screen and does not start it again.
+test('coming back and keying wake the audio up', async () => {
+  const { got, sound, player } = setup();
+  sound.start(); await settle();
+  player.paused = true;
+  sound.away(true);
+  let { resumed, played } = got;
+  sound.away(false);
+  assert.strictEqual(got.resumed, resumed + 1);
+  assert.strictEqual(got.played, played);        // no radio track yet, nothing to play
+  sound.heard('the radio');
+  player.paused = true;
+  ({ resumed, played } = got);
+  sound.key(true);
+  assert.strictEqual(got.resumed, resumed + 1);
+  assert.strictEqual(got.played, played + 1);
+});
+
+test('a microphone that goes away is told and not sent', async () => {
+  const { got, sound, track } = setup();
+  sound.start(); await settle();
+  sound.key(true);
+  track.onended();
+  assert.strictEqual(got.talk.at(-1), null);
+  assert.strictEqual(got.notes.at(-1), 'ui.remote.no_mic');
+  assert.strictEqual(sound.mic(), false);
 });

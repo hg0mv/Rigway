@@ -2,6 +2,7 @@ package remote
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -204,4 +205,44 @@ func TestLateAndRepeatedPacketsAreNotNewer(t *testing.T) {
 			t.Errorf("newer(%d, %d) = %v", c.last, c.seq, !c.want)
 		}
 	}
+}
+
+// The sound device may start after the phone has connected, or be chosen later.
+func TestPhoneIsToldWhenSoundComesAndGoes(t *testing.T) {
+	_, _, snd, s := stationWithSound(t)
+	p := dial(t, s, s.Secret)
+	p.hello(t)
+	told := func(on bool) {
+		t.Helper()
+		p.await(t, "news of the sound", func(m map[string]any) bool { return m["t"] == "audio" && m["on"] == on })
+	}
+	e, _ := toneEngine(t)
+	snd.Store(e)
+	told(true)
+	p.send(t, `{"t":"audio","on":true}`)
+	if p.hears(3*time.Second) == nil {
+		t.Fatal("no sound from the late device")
+	}
+	snd.Store(nil)
+	told(false)
+}
+
+// A browser that cannot be told to prefer G.711 lists Opus first; the answer
+// must still settle on G.711, or the voice would be dropped unheard.
+func TestAnswerSettlesOnG711(t *testing.T) {
+	_, _, s := station(t)
+	p := dial(t, s, s.Secret)
+	p.hello(t)
+	if offer := p.pc.LocalDescription().SDP; !strings.Contains(offer, "opus/48000") {
+		t.Fatal("the test phone no longer offers Opus")
+	}
+	for _, line := range strings.Split(p.pc.RemoteDescription().SDP, "\r\n") {
+		if strings.HasPrefix(line, "m=audio ") {
+			if f := strings.Fields(line); len(f) != 4 || f[3] != "0" {
+				t.Fatalf("answer: %q", line)
+			}
+			return
+		}
+	}
+	t.Fatal("no audio in the answer")
 }

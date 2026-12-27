@@ -20,7 +20,7 @@ function takeSecret(location, storage, history) {
 
 // dial connects to Rigway. o: {secret, fetch, RTCPeerConnection, pairing,
 // codecs() → what the browser can receive,
-// on: {hello, state, error, unsteady, track, fail(textKey, args)}}. It returns
+// on: {hello, state, error, audio(there), unsteady, track, fail(textKey, args)}}. It returns
 // {send(command) → whether it went out, talk(track or null), close()}. fail is called once, and the
 // connection is closed by then.
 function dial(o) {
@@ -58,6 +58,7 @@ function dial(o) {
       ready = true;
       o.on.hello(m);
     } else if (ready && m.t === 'state') o.on.state(m.state);
+    else if (ready && m.t === 'audio') o.on.audio(m.on);
     else if (ready && m.t === 'error') o.on.error(m.error);
   }
 

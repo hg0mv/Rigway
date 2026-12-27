@@ -184,10 +184,13 @@ func send(dc *webrtc.DataChannel, v any) {
 	}
 }
 
+// hasSound says whether there is a sound device just now.
+func (c *session) hasSound() bool { return c.a.sound != nil && c.a.sound() != nil }
+
 // report greets the phone and then keeps it told about the radio.
 func (c *session) report(dc *webrtc.DataChannel) {
-	send(dc, map[string]any{"t": "hello", "v": 1, "version": version.String(), "you": c.owner,
-		"audio": c.a.sound != nil && c.a.sound() != nil})
+	sounds := c.hasSound()
+	send(dc, map[string]any{"t": "hello", "v": 1, "version": version.String(), "you": c.owner, "audio": sounds})
 	look := time.NewTicker(500 * time.Millisecond)
 	defer look.Stop()
 	var h *hub.Hub
@@ -207,6 +210,11 @@ func (c *session) report(dc *webrtc.DataChannel) {
 		case <-c.quit:
 			return
 		case <-look.C:
+			// The sound device may start after the phone connects, or change.
+			if now := c.hasSound(); now != sounds {
+				sounds = now
+				send(dc, map[string]any{"t": "audio", "on": sounds})
+			}
 		case s, ok := <-states:
 			if !ok {
 				states = nil // that radio is gone; the next look finds its successor

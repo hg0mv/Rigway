@@ -28,7 +28,7 @@ test('the secret from the link is kept and leaves the address bar', () => {
 // setup gives dial a signalling server that answers with answer(offer), and a
 // connection that opens nothing by itself.
 function setup(answer) {
-  const got = { fails: [], states: [], errors: [], hellos: [], sent: [], transceivers: [], replaced: [], tracks: [] };
+  const got = { fails: [], states: [], errors: [], hellos: [], sent: [], transceivers: [], replaced: [], tracks: [], audio: [] };
   const channel = { readyState: 'connecting', send: m => got.sent.push(JSON.parse(m)), close() {} };
   class Peer {
     constructor(config) { got.config = config; got.pc = this; this.iceGatheringState = 'complete'; this.connectionState = 'new'; }
@@ -54,6 +54,7 @@ function setup(answer) {
   const on = {
     hello: h => got.hellos.push(h), state: s => got.states.push(s), error: e => got.errors.push(e),
     fail: (key, args) => got.fails.push([key, args]), unsteady() {}, track: t => got.tracks.push(t),
+    audio: there => got.audio.push(there),
   };
   const receive = m => channel.onmessage({ data: JSON.stringify(m) });
   const open = () => { channel.readyState = 'open'; channel.onopen(); };
@@ -147,6 +148,17 @@ test('the offer has a place for sound, G.711 only', async () => {
   link.talk('the microphone');
   link.talk(null);
   assert.deepStrictEqual(s.got.replaced, ['the microphone', null]);
+  link.close();
+});
+
+test('news of the sound is passed on', async () => {
+  const s = setup(good);
+  const link = s.start();
+  await settle();
+  s.open();
+  s.receive({ t: 'hello', v: 1, version: '0.3.0', you: 'remote:1', audio: false });
+  s.receive({ t: 'audio', on: true });
+  assert.deepStrictEqual(s.got.audio, [true]);
   link.close();
 });
 

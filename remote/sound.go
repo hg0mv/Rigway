@@ -17,10 +17,10 @@ import (
 const maxVoicePacket = 1000
 
 // offerSound gives the answer a track for the radio's sound, if the phone
-// page has a place for one. An older page does not.
+// page has a place for one (an older page does not) and can take G.711.
 func (c *session) offerSound() error {
 	offer := c.pc.RemoteDescription()
-	if offer == nil || !strings.Contains(offer.SDP, "\nm=audio ") {
+	if offer == nil || !strings.Contains(offer.SDP, "\nm=audio ") || !strings.Contains(offer.SDP, "PCMU/8000") {
 		return nil
 	}
 	track, err := webrtc.NewTrackLocalStaticSample(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypePCMU, ClockRate: audio.PhoneRate}, "audio", "rigway")
@@ -30,6 +30,19 @@ func (c *session) offerSound() error {
 	sender, err := c.pc.AddTrack(track)
 	if err != nil {
 		return err
+	}
+	// Only G.711 in the answer: a browser that lists Opus first would send
+	// that, and it could not be heard here.
+	for _, t := range c.pc.GetTransceivers() {
+		if t.Sender() != sender {
+			continue
+		}
+		if err := t.SetCodecPreferences([]webrtc.RTPCodecParameters{{
+			RTPCodecCapability: webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypePCMU, ClockRate: audio.PhoneRate},
+			PayloadType:        0,
+		}}); err != nil {
+			return err
+		}
 	}
 	go func() { // the phone's reports have to be read for Pion to act on them
 		b := make([]byte, 1500)

@@ -132,6 +132,13 @@ function status(text, bad) {
 }
 const lost = error => { sound.stop(); $('#sound').hidden = true; $('#nosound').hidden = true; $('#ptt').disabled = true; show({ ...last, connected: false, ptt: false, pttOwner: '', strength: undefined, error }); };
 
+// Sound that is on stays in view, so it can be turned off; it goes on by
+// itself when Rigway has its device back.
+function soundThere(there) {
+  $('#sound').hidden = there !== true && !sound.on();
+  $('#nosound').hidden = there !== false;
+}
+
 function connect() {
   if (link) link.close();
   $('#again').hidden = true;
@@ -143,8 +150,9 @@ function connect() {
     codecs: () => { const r = window.RTCRtpReceiver; return r && r.getCapabilities ? r.getCapabilities('audio').codecs : []; },
     on: {
       track: track => sound.heard(track),
+      audio: there => soundThere(there),
       // A Rigway from before the sound says nothing about it.
-      hello: h => { me = h.you; status(''); $('#sound').hidden = h.audio !== true; $('#nosound').hidden = h.audio !== false; $('#ptt').disabled = false; $('#version').textContent = 'Rigway ' + h.version; },
+      hello: h => { me = h.you; status(''); soundThere(h.audio); $('#ptt').disabled = false; $('#version').textContent = 'Rigway ' + h.version; },
       state: s => show(s),
       error: e => report(tm(e)),
       unsteady: () => ptt(false),

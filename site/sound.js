@@ -40,6 +40,14 @@ function phoneSound(env) {
     }
     if (on !== mine) return stream.getTracks().forEach(t => t.stop());
     mine.stream = stream;
+    // Unplugged, or the permission taken back.
+    stream.getTracks().forEach(track => { track.onended = () => {
+      if (on !== mine) return;
+      mine.out = null;
+      attach();
+      env.note('ui.remote.no_mic');
+      env.changed();
+    }; });
     // As on Rigway's own page: the rumble and the offset off, then the gain.
     const c = mine.context, high = c.createBiquadFilter(), meter = c.createAnalyser(), to = c.createMediaStreamDestination();
     high.type = 'highpass'; high.frequency.value = 100;
@@ -66,6 +74,13 @@ function phoneSound(env) {
     });
   }
 
+  // wake starts again what a call or a locked screen has stopped.
+  function wake() {
+    if (!on) return;
+    on.context.resume().catch(() => {});
+    if (env.player.paused) play();
+  }
+
   function stop() {
     if (!on) return;
     const { context, stream } = on;
@@ -81,11 +96,11 @@ function phoneSound(env) {
 
   return {
     start, stop,
-    key(down) { keyed = down; env.player.muted = down; attach(); },
+    key(down) { keyed = down; env.player.muted = down; wake(); attach(); },
     heard(track) { radio = track; play(); },
     gain(db) { gainDb = db; if (on && on.gain) on.gain.gain.value = volume(); },
     // away saves mobile data while the page cannot be seen.
-    away(hidden) { if (on) env.send({ t: 'audio', on: !hidden }); },
+    away(hidden) { if (!on) return; env.send({ t: 'audio', on: !hidden }); if (!hidden) wake(); },
     on: () => !!on,
     mic: () => !!(on && on.out),
   };
