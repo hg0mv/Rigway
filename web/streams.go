@@ -3,6 +3,7 @@ package web
 import (
 	"log"
 	"sync"
+	"time"
 
 	"github.com/hg0mv/Rigway/hub"
 )
@@ -14,6 +15,9 @@ type streams struct {
 	h    *hub.Hub
 	mu   sync.Mutex // also held while keying, so a stream cannot end in between
 	open map[string]int
+	// A network that goes quiet closes nothing, so a keyed browser must
+	// also keep saying that it is there.
+	beats map[string]*time.Timer
 }
 
 func (s *streams) add(id string) {
@@ -29,6 +33,7 @@ func (s *streams) remove(id string) {
 	if s.open[id]--; s.open[id] <= 0 {
 		delete(s.open, id)
 	}
+	s.stop(id)
 	owner := "web:" + id
 	if s.h.PTTOwner() == owner {
 		log.Printf("%s lost its connection while transmitting, PTT released", owner)
@@ -43,5 +48,57 @@ func (s *streams) key(id string) (ok bool, err error) {
 	if s.open[id] == 0 {
 		return false, nil
 	}
-	return true, s.h.AcquirePTT("web:" + id)
+	if err = s.h.AcquirePTT("web:" + id); err != nil {
+		return true, err
+	}
+	s.stop(id)
+	var t *time.Timer
+	t = time.AfterFunc(pttSilence, func() { s.silent(id, &t) })
+	s.beats[id] = t
+	return true, nil
 }
+
+// beat puts off the release of a transmitting browser. It never keys.
+func (s *streams) beat(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t := s.beats[id]
+	if t == nil || s.h.PTTOwner() != "web:"+id {
+		return false
+	}
+	t.Reset(pttSilence)
+	return true
+}
+
+// unkey releases a browser's PTT at its own request.
+func (s *streams) unkey(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stop(id)
+	return s.h.ReleasePTT("web:" + id)
+}
+
+// stop ends the watch on a browser; s.mu is held.
+func (s *streams) stop(id string) {
+	if t := s.beats[id]; t != nil {
+		t.Stop()
+		delete(s.beats, id)
+	}
+}
+
+func (s *streams) silent(id string, t **time.Timer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.beats[id] != *t {
+		return // keyed again or released meanwhile
+	}
+	delete(s.beats, id)
+	owner := "web:" + id
+	if s.h.PTTOwner() == owner {
+		log.Printf("%s went silent while transmitting, PTT released", owner)
+		_ = s.h.ReleasePTT(owner)
+	}
+}
+
+// How long a transmitting browser may stay silent.
+var pttSilence = 2500 * time.Millisecond

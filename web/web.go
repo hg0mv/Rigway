@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/hub"
@@ -43,7 +44,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 
 	registerMixer(mux, o.mixer)
 
-	live := &streams{h: h, open: map[string]int{}}
+	live := &streams{h: h, open: map[string]int{}, beats: map[string]*time.Timer{}}
 
 	mux.HandleFunc("GET /api/audio", audioHandler(h, eng))
 
@@ -121,14 +122,23 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 
 	mux.HandleFunc("POST /api/ptt", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			ID string `json:"id"`
-			On bool   `json:"on"`
+			ID    string `json:"id"`
+			On    bool   `json:"on"`
+			Alive bool   `json:"alive"` // heartbeat while the button is held
 		}
 		if !readJSON(w, r, &req) {
 			return
 		}
 		if !validID.MatchString(req.ID) {
 			msg.Write(w, http.StatusBadRequest, msg.New("err.bad_id"))
+			return
+		}
+		if req.Alive {
+			if !live.beat(req.ID) {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			reply(w, nil)
 			return
 		}
 		var err error
@@ -140,7 +150,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			}
 			err = kerr
 		} else {
-			err = h.ReleasePTT("web:" + req.ID)
+			err = live.unkey(req.ID)
 		}
 		if errors.Is(err, hub.ErrPTTBusy) {
 			msg.Write(w, http.StatusConflict, err)
