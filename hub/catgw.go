@@ -109,7 +109,7 @@ func (g *CATGateway) ptt(id string, on bool) int {
 		log.Printf("%s PTT request refused: %v", id, err)
 		return -9 // RIG_EACCESS-like: busy
 	default:
-		log.Printf("%s PTT hiba: %v", id, err)
+		log.Printf("%s PTT error: %v", id, err)
 		return -1
 	}
 }

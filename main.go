@@ -276,7 +276,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	ln, err := listenRetry(o.catAddr, o.lanGateways)
 	if err != nil {
-		log.Printf("CAT-kapu: %v", err)
+		log.Printf("CAT gateway: %v", err)
 	} else {
 		cleanup = append(cleanup, func() { ln.Close() })
 		gw := &hub.CATGateway{Hub: h, Backend: addr}
@@ -287,22 +287,22 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	xcvr := rigName(o.rigctl, st.Model)
 	if o.flrigAddr != "" {
 		if ln, err := listenRetry(o.flrigAddr, o.lanGateways); err != nil {
-			log.Printf("Flrig-kapu: %v", err)
+			log.Printf("Flrig gateway: %v", err)
 		} else {
 			cleanup = append(cleanup, func() { ln.Close() })
 			gw := &hub.FlrigGateway{Hub: h, Xcvr: xcvr}
 			go func() { _ = gw.Serve(ln) }()
-			log.Printf("Flrig-kapu: %s (fldigiben: flrig, port %s; WSJT-X-ben: FLRig FLRig, localhost:%s)", ln.Addr(), portOf(ln.Addr()), portOf(ln.Addr()))
+			log.Printf("Flrig gateway: %s (in fldigi: flrig, port %s; in WSJT-X: FLRig FLRig, localhost:%s)", ln.Addr(), portOf(ln.Addr()), portOf(ln.Addr()))
 		}
 	}
 	if o.tciAddr != "" {
 		if ln, err := listenRetry(o.tciAddr, o.lanGateways); err != nil {
-			log.Printf("TCI-kapu: %v", err)
+			log.Printf("TCI gateway: %v", err)
 		} else {
 			cleanup = append(cleanup, func() { ln.Close() })
 			gw := &hub.TCIGateway{Hub: h, Device: xcvr}
 			go func() { _ = gw.Serve(ln) }()
-			log.Printf("TCI-kapu: %s (a kliensben: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
+			log.Printf("TCI gateway: %s (in the client: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
 		}
 	}
 
