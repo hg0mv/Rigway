@@ -20,7 +20,7 @@
       <li>A telefon és a Rigway IP-címét és a kérések idejét.</li>
       <li>Egy azonosítót, amely a párosítási titokból készül, de abból a titok nem állítható vissza. Magát a titkot a tárhely nem kapja meg.</li>
       <li>A kapcsolatfelvétel adatait: mindkét készülék hálózati címeit és a titkosítás ujjlenyomatait. Ezeket a másik fél átvételekor törli, át nem vett üzenetet legkésőbb 60 másodperc után, a következő kéréskor.</li>
-      <li>A kérések korlátozásához az IP-cím naponta változó kivonatát, percenkénti számlálóval, néhány percig.</li>
+      <li>A kérések korlátozásához percenkénti számlálót abban az 1024 csoport egyikében, amelyikbe a címed esik, néhány percig. Magát a címet nem tárolja.</li>
       <li>A tárhelyszolgáltató a saját szabályai szerint webszerver-naplót vezet (IP-cím, idő, a kért cím).</li>
     </ul>
     <p><b>Mások.</b> A kapcsolat felépítéséhez a készülékek a Google nyilvános STUN-szerverét (stun.l.google.com) kérdezik meg, amely így látja az IP-címedet.</p>
@@ -37,7 +37,7 @@
       <li>The IP addresses of the phone and of Rigway, and the times of their requests.</li>
       <li>An identifier made from the pairing secret, from which the secret cannot be recovered. The secret itself never reaches the hosting.</li>
       <li>The connection setup data: the network addresses of both devices and the fingerprints of the encryption. They are deleted when the other side takes them; what is not taken, after 60 seconds at the next request.</li>
-      <li>To limit requests, a hash of the IP address that changes daily, with a per-minute counter, for a few minutes.</li>
+      <li>To limit requests, a per-minute counter in one of 1024 groups your address falls into, for a few minutes. The address itself is not stored.</li>
       <li>The hosting provider keeps web server logs by its own rules (IP address, time, requested address).</li>
     </ul>
     <p><b>Others.</b> To set up the connection the devices ask Google's public STUN server (stun.l.google.com), which thereby sees your IP address.</p>

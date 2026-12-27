@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -159,5 +160,95 @@ func TestSignalExpiryAndRate(t *testing.T) {
 		if strings.Contains(n, "127.0.0.1") {
 			t.Errorf("an address is stored in a file name: %s", n)
 		}
+	}
+}
+
+// Addresses are cheap (a single IPv6 subscriber has billions): many of them
+// must neither fill the disk nor use up the room for real messages.
+func TestSignalManyAddresses(t *testing.T) {
+	// A router in front of the script lets a test choose the caller's address.
+	dir := t.TempDir()
+	script, err := os.ReadFile("site/api.php")
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := `<?php $_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_ADDR'] ?? '192.0.2.1'; require __DIR__ . '/api.php';`
+	for name, content := range map[string]string{"api.php": string(script), "router.php": router} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := exec.LookPath("php"); err != nil {
+		t.Skip("php is not installed")
+	}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	cmd := exec.Command("php", "-S", addr, "-t", dir, filepath.Join(dir, "router.php"))
+	cmd.Env = append(os.Environ(), "RIGWAY_RATE=30", "RIGWAY_BUCKETS=16", "RIGWAY_MAX_FILES=10")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
+	for end := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if c, err := net.Dial("tcp", addr); err == nil {
+			c.Close()
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("php did not start")
+		}
+	}
+	call := func(from, method, query, body string) int {
+		req, _ := http.NewRequest(method, "http://"+addr+"/api.php"+query, strings.NewReader(body))
+		req.Header.Set("X-Addr", from)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	stored := func() int {
+		names, _ := filepath.Glob(filepath.Join(dir, "data", "*"))
+		return len(names)
+	}
+
+	for i := range 50 {
+		if code := call(fmt.Sprintf("198.51.100.%d", i), "GET", "?a=nonsense&station="+sigStation, ""); code != 400 {
+			t.Fatalf("nonsense: %d", code)
+		}
+	}
+	if n := stored(); n != 0 {
+		t.Errorf("requests that ask for nothing left %d files", n)
+	}
+	for i := range 100 {
+		call(fmt.Sprintf("198.51.100.%d", i), "GET", "?a=poll&station="+sigStation, "")
+	}
+	if n := stored(); n > 16 {
+		t.Errorf("100 addresses left %d files", n)
+	}
+	// The counters do not take the messages' room. (An address whose bucket
+	// the flood has used up may be told to wait; some address gets through.)
+	code := 0
+	for i := range 40 {
+		if code = call(fmt.Sprintf("203.0.113.%d", i), "POST", "?a=offer&station="+sigStation, `{"v":1,"sdp":"O","mac":"m"}`); code == 200 {
+			break
+		}
+	}
+	if code != 200 {
+		t.Errorf("an offer after many addresses: %d", code)
+	}
+
+	// One IPv6 /64 is one caller.
+	last := 0
+	for i := range 40 {
+		last = call(fmt.Sprintf("2001:db8:1:2::%x", i+1), "GET", "?a=poll&station="+sigStation, "")
+	}
+	if last != 429 {
+		t.Errorf("forty addresses of one /64: %d", last)
 	}
 }

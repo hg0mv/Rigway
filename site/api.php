@@ -6,10 +6,13 @@ declare(strict_types=1);
 
 const MAX_BODY = 16384;
 const MAX_WAITING = 5;   // offers waiting for one station
-const MAX_FILES = 2000;  // everything, so that nobody fills the disk
 
 $ttl = (int) (getenv('RIGWAY_TTL') ?: 60);
 $rate = (int) (getenv('RIGWAY_RATE') ?: 120); // requests per minute per address
+// Addresses share a fixed number of counters and all messages a fixed number
+// of files, so that nobody fills the disk, however many addresses they have.
+$buckets = (int) (getenv('RIGWAY_BUCKETS') ?: 1024);
+$maxFiles = (int) (getenv('RIGWAY_MAX_FILES') ?: 2000);
 $dir = __DIR__ . '/data';
 
 // Each file starts with this, so that asking the web server for one shows
@@ -67,10 +70,18 @@ function take(string $path): ?array
     return is_array($v) ? $v : null;
 }
 
-function limit(string $dir, int $rate): void
+// caller is the address, or for IPv6 its /64: that much one subscriber has.
+function caller(): string
 {
-    // The address is kept only as a hash that changes every day.
-    $who = substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . gmdate('Y-m-d')), 0, 24);
+    $a = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $bin = @inet_pton($a);
+    return $bin !== false && strlen($bin) === 16 ? bin2hex(substr($bin, 0, 8)) : $a;
+}
+
+function limit(string $dir, int $rate, int $buckets): void
+{
+    // No address is stored, only a counter that many addresses could share.
+    $who = hexdec(substr(hash('sha256', caller() . gmdate('Y-m-d')), 0, 8)) % $buckets;
     $f = fopen("$dir/rate.$who.php", 'c+');
     if ($f === false || !flock($f, LOCK_EX)) {
         done(500);
@@ -96,15 +107,18 @@ foreach (glob("$dir/*") ?: [] as $file) {
         @unlink($file);
     }
 }
-limit($dir, $rate);
-
+// A request that asks for nothing leaves nothing behind.
 $action = $_GET['a'] ?? '';
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $station = token('station');
+if (!in_array($action, ['offer', 'poll', 'answer'], true)) {
+    done(400);
+}
+limit($dir, $rate, $buckets);
 
 if ($action === 'offer' && $post) {
     $offer = body();
-    if (count(glob("$dir/$station.*.offer.php") ?: []) >= MAX_WAITING || count(glob("$dir/*") ?: []) >= MAX_FILES) {
+    if (count(glob("$dir/$station.*.offer.php") ?: []) >= MAX_WAITING || count(glob("$dir/*") ?: []) - count(glob("$dir/rate.*") ?: []) >= $maxFiles) {
         done(429);
     }
     $sid = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
