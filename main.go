@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/hg0mv/Rigway/access"
 	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/config"
 	"github.com/hg0mv/Rigway/hub"
@@ -36,6 +37,7 @@ type options struct {
 	flrigAddr, tciAddr                   string
 	intPort                              int
 	maxTX, poll                          time.Duration
+	lanGateways                          bool
 }
 
 func main() {
@@ -57,6 +59,7 @@ func main() {
 	flag.StringVar(&o.catAddr, "cat", ":4532", "CAT-kapu címe (rigctld-kompatibilis)")
 	flag.StringVar(&o.flrigAddr, "flrig", ":12345", "Flrig-kapu címe (XML-RPC, fldigi és a Hamlib FLRig modellje); üres = kikapcsolva")
 	flag.StringVar(&o.tciAddr, "tci", ":50001", "TCI-kapu címe (WebSocket, JTDX, MSHV, Log4OM); üres = kikapcsolva")
+	flag.BoolVar(&o.lanGateways, "lan-gateways", false, "a CAT-, Flrig- és TCI-kapu a hálózatról is elérhető (jelszó nélkül!)")
 	flag.DurationVar(&o.maxTX, "max-tx", 3*time.Minute, "adási időkorlát (0 = nincs)")
 	flag.DurationVar(&o.poll, "poll", 250*time.Millisecond, "lekérdezési időköz")
 	flag.StringVar(&o.rigctl, "rigctld", "rigctld", "a rigctld program útvonala")
@@ -242,7 +245,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	})
 	go h.Run(rctx, o.poll)
 
-	ln, err := listenRetry(o.catAddr)
+	ln, err := listenRetry(o.catAddr, o.lanGateways)
 	if err != nil {
 		log.Printf("CAT-kapu: %v", err)
 	} else {
@@ -254,7 +257,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	xcvr := rigName(o.rigctl, st.Model)
 	if o.flrigAddr != "" {
-		if ln, err := listenRetry(o.flrigAddr); err != nil {
+		if ln, err := listenRetry(o.flrigAddr, o.lanGateways); err != nil {
 			log.Printf("Flrig-kapu: %v", err)
 		} else {
 			cleanup = append(cleanup, func() { ln.Close() })
@@ -264,7 +267,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		}
 	}
 	if o.tciAddr != "" {
-		if ln, err := listenRetry(o.tciAddr); err != nil {
+		if ln, err := listenRetry(o.tciAddr, o.lanGateways); err != nil {
 			log.Printf("TCI-kapu: %v", err)
 		} else {
 			cleanup = append(cleanup, func() { ln.Close() })
@@ -324,11 +327,14 @@ func (s *handlerSlot) Load() http.Handler   { return *s.p.Load() }
 
 // listenRetry waits briefly for the port, which the previous run may still
 // be releasing.
-func listenRetry(addr string) (net.Listener, error) {
+func listenRetry(addr string, lan bool) (net.Listener, error) {
 	var err error
 	for i := 0; i < 20; i++ {
 		var ln net.Listener
-		if ln, err = net.Listen("tcp", addr); err == nil {
+		if ln, err = access.Listen(addr, lan); err == nil {
+			if a, ok := ln.Addr().(*net.TCPAddr); ok && !a.IP.IsLoopback() {
+				log.Printf("FIGYELEM: a %s kapu jelszó nélkül elérhető a hálózatról", addr)
+			}
 			return ln, nil
 		}
 		time.Sleep(100 * time.Millisecond)

@@ -86,7 +86,9 @@ Fldigiben: Configure → Rig Control → **flrig**, cím `127.0.0.1`, port `1234
 
 ### TCI-kliensek
 
-A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gépének címe). Ha a TCI-kliens adás közben bont, a PTT elenged.
+A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gépének címe, ehhez a Rigwayt a `-lan-gateways` kapcsolóval kell indítani). Ha a TCI-kliens adás közben bont, a PTT elenged.
+
+A három kapu alapból csak arról a gépről érhető el, amelyiken a Rigway fut, mert ezek a protokollok nem tudnak jelszót kérni. A `-lan-gateways` kapcsolóval a hálózat többi gépe is eléri őket; ilyenkor a hálózaton bárki adásba kapcsolhatja a rádiót.
 
 ## Kapcsolók
 
@@ -100,6 +102,7 @@ A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gép
 | `-cat` | :4532 | CAT-kapu címe |
 | `-flrig` | :12345 | Flrig-kapu címe; üres = ki |
 | `-tci` | :50001 | TCI-kapu címe; üres = ki |
+| `-lan-gateways` | ki | a CAT-, Flrig- és TCI-kapu a hálózatról is elérhető (jelszó nélkül!) |
 | `-http` | :8080 | webes felület címe |
 | `-max-tx` | 3m | adási időkorlát, 0 = nincs |
 | `-poll` | 250ms | lekérdezési időköz |
