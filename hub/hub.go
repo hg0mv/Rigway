@@ -167,6 +167,10 @@ func (h *Hub) RadioRestarted() {
 	}
 }
 
+// keepPassband as a set_mode width leaves the radio's filter alone (Hamlib's
+// RIG_PASSBAND_NOCHANGE).
+const keepPassband = -1
+
 // AcquirePTT keys the radio for owner, unless someone else transmits.
 func (h *Hub) AcquirePTT(owner string) error {
 	h.mu.Lock()

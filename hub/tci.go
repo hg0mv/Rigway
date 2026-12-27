@@ -272,7 +272,7 @@ func (g *TCIGateway) handle(id, msg string) []string {
 	case "modulation":
 		if len(args) > 1 {
 			if m, ok := tciToHamlib(args[1]); ok {
-				if err := rg.SetMode(m, 0); err != nil {
+				if err := rg.SetMode(m, keepPassband); err != nil {
 					log.Printf("%s: %v", id, err)
 				}
 			}

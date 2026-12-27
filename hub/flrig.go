@@ -324,7 +324,7 @@ func (g *FlrigGateway) call(owner string, c *xrCall) []byte {
 		if !known {
 			return xrFault(-1, "unsupported mode "+v.str())
 		}
-		if err := rg.SetMode(m, 0); err != nil {
+		if err := rg.SetMode(m, keepPassband); err != nil {
 			return fail(err)
 		}
 		return ok()
