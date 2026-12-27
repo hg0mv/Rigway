@@ -131,7 +131,7 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 - A hang egyelőre tömörítetlen 12 kHz-es PCM WebSocketen (kb. 190 kbit/s irányonként), ami otthoni hálózatra elég. Az internetes távoli eléréshez a 2. fázisban Opus-tömörítés és WebRTC-relé jön.
 - Nincs hitelesítés: a helyi hálózaton bárki vezérelheti és átállíthatja. **Csak megbízható otthoni hálózaton futtasd**, ne tedd ki az internetre.
 - A CAT-kapu a PTT-n kívül minden parancsot átenged.
-- A Flrig- és a TCI-kapu csak az A VFO-t kezeli (osztott üzem nincs), a TCI-n nincs hang- és IQ-folyam. Valódi kliensekkel (fldigi, JTDX) még nincs kipróbálva.
+- A Flrig- és a TCI-kapu csak az A VFO-t kezeli (osztott üzem nincs), a TCI-n nincs hang- és IQ-folyam. A Flrig-kapu fldigivel ki van próbálva, a TCI-kapu valódi klienssel (JTDX) még nem.
 - A CAT, a PTT, a védelem, valamint a vételi és adási hang Yaesu FT-891-en ki van próbálva.
 
 ## Licenc
