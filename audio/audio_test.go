@@ -109,3 +109,26 @@ func TestPickDeviceSkipsMonitor(t *testing.T) {
 		t.Fatalf("no match: got %d", got)
 	}
 }
+
+// Windows names the two sides of a card differently; only the part in
+// parentheses is the card. The setup page saves the capture side's name.
+func TestPickDeviceWindowsNames(t *testing.T) {
+	playback := []string{
+		"Speakers (Realtek(R) Audio)",
+		"Hangszórók (USB Audio CODEC )",
+		"Speakers (2- USB Audio CODEC )",
+	}
+	for saved, want := range map[string]int{
+		"Mikrofon (USB Audio CODEC )":      1,
+		"Microphone (2- USB Audio CODEC )": 2,
+		"Microphone (3- USB Audio CODEC )": 1, // renumbered after replugging
+		"Microphone (Realtek(R) Audio)":    0,
+		"Microphone (Some Other Headset)":  -1, // never some other card
+		"Speakers (Some Other Headset)":    -1,
+		"USB Audio CODEC":                  1, // typed by hand
+	} {
+		if got := pickDevice(playback, saved); got != want {
+			t.Errorf("%q: %d, want %d", saved, got, want)
+		}
+	}
+}
