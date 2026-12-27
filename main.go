@@ -201,6 +201,9 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	wait.SetError("csatlakozás a rádióhoz…")
 	current.Store(web.Handler(wait, nil, wiz))
 
+	// Set once the hub exists, for the restart callback below.
+	var radio atomic.Pointer[hub.Hub]
+
 	addr := o.backend
 	if addr == "" {
 		ptt := st.PTTType
@@ -209,6 +212,11 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		}
 		d, err := rig.StartDaemon(rctx, rig.DaemonConfig{
 			Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: o.intPort,
+			OnRestart: func() {
+				if h := radio.Load(); h != nil {
+					h.RadioRestarted()
+				}
+			},
 		})
 		if err != nil {
 			// Keep the UI up so the wizard can fix the settings.
@@ -226,6 +234,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	h := hub.New(rig.NewClient(addr))
 	h.MaxTX = o.maxTX
+	radio.Store(h)
 	cleanup = append(cleanup, func() {
 		_ = h.ReleasePTT(h.PTTOwner())
 		h.Close()

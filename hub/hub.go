@@ -159,6 +159,14 @@ func (h *Hub) checkTXLimit() {
 	}
 }
 
+// RadioRestarted unkeys the radio after its connection was rebuilt: a
+// crash during transmission can leave it keyed with nobody in control.
+func (h *Hub) RadioRestarted() {
+	if err := h.ReleasePTT(h.PTTOwner()); err != nil {
+		log.Printf("PTT-elengedés újraindulás után: %v", err)
+	}
+}
+
 // AcquirePTT keys the radio for owner, unless someone else transmits.
 func (h *Hub) AcquirePTT(owner string) error {
 	h.mu.Lock()

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"os"
 	"os/exec"
@@ -21,18 +22,26 @@ type DaemonConfig struct {
 	Speed   int    // serial speed, 0 = Hamlib default
 	PTTType string // e.g. RIG, DTR, RTS
 	Port    int    // internal TCP port
+	// OnRestart, if set, runs after rigctld has been started again.
+	OnRestart func()
 }
 
-// Daemon is a running rigctld.
+// Daemon is a rigctld that is started again whenever it exits on its own.
 type Daemon struct {
+	cancel context.CancelFunc
+	done   chan struct{} // closed when the supervisor and rigctld are gone
+	Addr   string
+}
+
+// process is one run of rigctld.
+type process struct {
 	cmd  *exec.Cmd
 	done chan struct{}
-	Addr string
 }
 
 // Stop kills rigctld and waits for it to exit, which frees the serial port.
 func (d *Daemon) Stop() {
-	_ = d.cmd.Process.Kill()
+	d.cancel()
 	<-d.done
 }
 
@@ -47,10 +56,56 @@ func (t *tail) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// StartDaemon launches rigctld and waits until its port accepts
+// restartDelay is the pause before each attempt to start rigctld again.
+const restartDelay = time.Second
+
+// StartDaemon launches rigctld and keeps it running until Stop or the end
+// of ctx. An error means the first start failed; nothing is retried then.
+func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	p, err := startProcess(ctx, cfg)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	d := &Daemon{cancel: cancel, done: make(chan struct{}), Addr: cfg.addr()}
+	go d.supervise(ctx, cfg, p)
+	return d, nil
+}
+
+// supervise replaces rigctld each time it exits.
+func (d *Daemon) supervise(ctx context.Context, cfg DaemonConfig, p *process) {
+	defer close(d.done)
+	for {
+		<-p.done
+		if ctx.Err() != nil {
+			return
+		}
+		log.Printf("a rigctld váratlanul leállt (%v), újraindítás", p.cmd.ProcessState)
+		for p = nil; p == nil; {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(restartDelay):
+			}
+			var err error
+			if p, err = startProcess(ctx, cfg); err != nil && ctx.Err() == nil {
+				log.Printf("rádió: %v", err)
+			}
+		}
+		log.Printf("a rigctld újraindult")
+		if cfg.OnRestart != nil {
+			cfg.OnRestart()
+		}
+	}
+}
+
+func (cfg DaemonConfig) addr() string { return fmt.Sprintf("127.0.0.1:%d", cfg.Port) }
+
+// startProcess launches rigctld and waits until its port accepts
 // connections. If rigctld exits first (wrong port, busy device), the error
 // carries the end of its output.
-func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
+func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	bin := cfg.Binary
 	if bin == "" {
 		bin = "rigctld"
@@ -72,13 +127,13 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("rigctld indítása: %w", err)
 	}
-	d := &Daemon{cmd: cmd, done: make(chan struct{}), Addr: fmt.Sprintf("127.0.0.1:%d", cfg.Port)}
-	go func() { _ = cmd.Wait(); close(d.done) }()
+	p := &process{cmd: cmd, done: make(chan struct{})}
+	go func() { _ = cmd.Wait(); close(p.done) }()
 
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		select {
-		case <-d.done:
+		case <-p.done:
 			msg := strings.TrimSpace(string(bytes.ToValidUTF8(out.b, nil)))
 			if i := strings.LastIndex(msg, "\n"); i >= 0 {
 				msg = msg[i+1:]
@@ -89,12 +144,13 @@ func StartDaemon(ctx context.Context, cfg DaemonConfig) (*Daemon, error) {
 			return nil, fmt.Errorf("rigctld: %s", msg)
 		default:
 		}
-		if c, err := net.DialTimeout("tcp", d.Addr, 300*time.Millisecond); err == nil {
+		if c, err := net.DialTimeout("tcp", cfg.addr(), 300*time.Millisecond); err == nil {
 			c.Close()
-			return d, nil
+			return p, nil
 		}
 		time.Sleep(150 * time.Millisecond)
 	}
-	d.Stop()
-	return nil, fmt.Errorf("rigctld nem válaszol: %s", d.Addr)
+	_ = cmd.Process.Kill()
+	<-p.done
+	return nil, fmt.Errorf("rigctld nem válaszol: %s", cfg.addr())
 }
