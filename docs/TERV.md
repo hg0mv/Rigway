@@ -56,9 +56,9 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 
 ## 5. Távoli elérés (2. fázis)
 
-- [ ] Opus-tömörítés a mostani 12 kHz-es PCM helyett
+- [x] Hang a telefonon (G.711; az Opust elvetettük, lásd `superpowers/specs/2026-12-27-tavoli-hang-design.md`)
 - [ ] WebRTC-kapcsolat és relé
-- [ ] PTT-elengedés ellenőrzése megszakadó és késleltetett hálózaton
+- [x] PTT-elengedés ellenőrzése megszakadó és késleltetett hálózaton (mobilneten, repülő módban, FT-891-gyel)
 
 **Kész, ha:** mobilnetről használható, és a kapcsolat elvesztésekor az adás biztosan leáll.
 

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/config"
 	"github.com/hg0mv/Rigway/hub"
 )
@@ -48,7 +49,7 @@ func TestPageOpenDuringRetryReconnects(t *testing.T) {
 	done := make(chan struct{})
 	o := options{rigctl: script, intPort: port, catAddr: "127.0.0.1:0", poll: 50 * time.Millisecond, configPath: filepath.Join(dir, "config.json")}
 	go func() {
-		station(ctx, o, config.Station{Model: 1}, current, new(atomic.Pointer[hub.Hub]), make(chan config.Station, 1))
+		station(ctx, o, config.Station{Model: 1}, current, new(atomic.Pointer[hub.Hub]), new(atomic.Pointer[audio.Engine]), make(chan config.Station, 1))
 		close(done)
 	}()
 	defer func() { cancel(); <-done }()

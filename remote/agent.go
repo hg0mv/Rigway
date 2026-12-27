@@ -15,6 +15,7 @@ import (
 
 	"github.com/pion/webrtc/v4"
 
+	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/msg"
 )
@@ -33,7 +34,8 @@ type signal struct {
 
 // Agent waits for paired phones and serves them.
 type Agent struct {
-	cur    func() *hub.Hub // the radio of the moment
+	cur    func() *hub.Hub      // the radio of the moment
+	sound  func() *audio.Engine // and its sound, nil without a sound device
 	client *http.Client
 
 	// Changed by tests only.
@@ -52,9 +54,9 @@ type Agent struct {
 }
 
 // NewAgent makes an agent that is off until Apply turns it on.
-func NewAgent(cur func() *hub.Hub) *Agent {
+func NewAgent(cur func() *hub.Hub, sound func() *audio.Engine) *Agent {
 	return &Agent{
-		cur: cur, client: &http.Client{Timeout: 10 * time.Second},
+		cur: cur, sound: sound, client: &http.Client{Timeout: 10 * time.Second},
 		every: 5 * time.Second, silence: 2500 * time.Millisecond,
 		sessions: map[*session]struct{}{},
 	}

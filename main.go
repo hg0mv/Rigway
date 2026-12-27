@@ -127,7 +127,8 @@ func main() {
 	// Phones paired over the internet talk to whatever radio is current.
 	var radio atomic.Pointer[hub.Hub]
 	remotePath := filepath.Join(filepath.Dir(o.configPath), "remote.json")
-	phones := remote.NewAgent(radio.Load)
+	var sound atomic.Pointer[audio.Engine]
+	phones := remote.NewAgent(radio.Load, sound.Load)
 	phoneSettings := web.RemoteSettings(remotePath, phones)
 	front := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/remote") {
@@ -185,7 +186,7 @@ func main() {
 		}
 		st := override(saved)
 		restart := make(chan config.Station, 1)
-		station(ctx, o, st, current, &radio, restart)
+		station(ctx, o, st, current, &radio, &sound, restart)
 		select {
 		case <-ctx.Done():
 		case s := <-restart:
@@ -205,7 +206,7 @@ func main() {
 // station runs the radio side with the given settings until ctx ends or
 // the wizard applies new settings (sent on restart). It installs its web
 // handler into current and tears everything down before returning.
-func station(ctx context.Context, o options, st config.Station, current *handlerSlot, radio *atomic.Pointer[hub.Hub], restart chan config.Station) {
+func station(ctx context.Context, o options, st config.Station, current *handlerSlot, radio *atomic.Pointer[hub.Hub], sound *atomic.Pointer[audio.Engine], restart chan config.Station) {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var cleanup []func()
@@ -357,7 +358,8 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 				e.Close()
 			} else {
 				eng = e
-				cleanup = append(cleanup, e.Close)
+				sound.Store(e)
+				cleanup = append(cleanup, e.Close, func() { sound.Store(nil) }) // cleanups run backwards
 				log.Printf("audio on: %s", st.AudioDevice)
 				// Levels only for a real card, and where PipeWire's tools exist.
 				if m := mixer.New(); m != nil && st.AudioDevice != "test" {

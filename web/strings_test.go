@@ -24,7 +24,7 @@ func TestPageKeysExist(t *testing.T) {
 	}
 	use := regexp.MustCompile(`data-i18n(?:-placeholder|-aria-label|-title)?="([^"]+)"|\bt\('([^']+)'|'(ui\.[a-z_.]+)'`)
 	// The phone page is not built in: it goes to the web hosting.
-	for _, page := range []string{"static/login.html", "static/setup.html", "static/index.html", "static/control.js", "../site/index.html", "../site/remote.js"} {
+	for _, page := range []string{"static/login.html", "static/setup.html", "static/index.html", "static/control.js", "../site/index.html", "../site/remote.js", "../site/sound.js"} {
 		src, err := static.ReadFile(page)
 		if strings.HasPrefix(page, "../") {
 			src, err = os.ReadFile(page)

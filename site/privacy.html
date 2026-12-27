@@ -14,7 +14,7 @@
   <section>
     <h2>Adatkezelési tájékoztató</h2>
     <p><b>Ki üzemelteti.</b> A hg0mv.hu címen elérhető jelző szervert és telefonos oldalt HG0MV üzemelteti (kapcsolat: qsl@hg0mv.hu). Ha a Rigwayben más szervercímet állítottak be, azt annak a gazdája üzemelteti.</p>
-    <p><b>Mire való.</b> Az oldal és a mellette futó kis program csak abban segít, hogy a telefonod és a Rigwayed egymásra találjon. A rádió vezérlése a két készülék között, titkosítva megy, a tárhelyen nem halad át.</p>
+    <p><b>Mire való.</b> Az oldal és a mellette futó kis program csak abban segít, hogy a telefonod és a Rigwayed egymásra találjon. A rádió vezérlése és hangja (a mikrofonodé is) a két készülék között, titkosítva megy, a tárhelyen nem halad át.</p>
     <p><b>Mit lát a tárhely.</b></p>
     <ul>
       <li>A telefon és a Rigway IP-címét és a kérések idejét.</li>
@@ -24,14 +24,14 @@
       <li>A tárhelyszolgáltató a saját szabályai szerint webszerver-naplót vezet (IP-cím, idő, a kért cím).</li>
     </ul>
     <p><b>Mások.</b> A kapcsolat felépítéséhez a készülékek a Google nyilvános STUN-szerverét (stun.l.google.com) kérdezik meg, amely így látja az IP-címedet.</p>
-    <p><b>A telefonodon.</b> A böngésző megjegyzi a párosítási titkot és a választott nyelvet. Sütit az oldal nem használ. A párosítás az oldalon törölhető, a Rigwayben pedig visszavonható.</p>
+    <p><b>A telefonodon.</b> A böngésző megjegyzi a párosítási titkot, a választott nyelvet és a mikrofonerősítést. A mikrofont az oldal csak a hang bekapcsolásakor kéri, és csak nyomott PTT alatt küldi. Sütit az oldal nem használ. A párosítás az oldalon törölhető, a Rigwayben pedig visszavonható.</p>
     <p><b>Amit tudni kell.</b> A telefonos oldal kódját a tárhely adja: aki a tárhelyet feltöri, a kódot is kicserélheti. A telefon a párosítási titkot a teljes domainhez köti, nem csak ehhez a mappához: ugyanazon a domainen futó más oldalak is elérhetik.</p>
   </section>
 
   <section lang="en">
     <h2>Privacy</h2>
     <p><b>Who runs it.</b> The signalling server and phone page at hg0mv.hu are run by HG0MV (contact: qsl@hg0mv.hu). If another server address was set in Rigway, its owner runs that one.</p>
-    <p><b>What it is for.</b> The page and the small program beside it only help your phone and your Rigway find each other. Control of the radio goes between the two, encrypted, and does not pass through the hosting.</p>
+    <p><b>What it is for.</b> The page and the small program beside it only help your phone and your Rigway find each other. Control of the radio and its sound (your microphone too) go between the two, encrypted, and do not pass through the hosting.</p>
     <p><b>What the hosting sees.</b></p>
     <ul>
       <li>The IP addresses of the phone and of Rigway, and the times of their requests.</li>
@@ -41,7 +41,7 @@
       <li>The hosting provider keeps web server logs by its own rules (IP address, time, requested address).</li>
     </ul>
     <p><b>Others.</b> To set up the connection the devices ask Google's public STUN server (stun.l.google.com), which thereby sees your IP address.</p>
-    <p><b>On your phone.</b> The browser remembers the pairing secret and the chosen language. The page uses no cookies. The pairing can be removed on the page, and revoked in Rigway.</p>
+    <p><b>On your phone.</b> The browser remembers the pairing secret, the chosen language and the microphone gain. The page asks for the microphone only when you turn the sound on, and sends it only while the PTT is held. The page uses no cookies. The pairing can be removed on the page, and revoked in Rigway.</p>
     <p><b>Worth knowing.</b> The hosting delivers the code of the phone page: whoever breaks into the hosting can replace that code. The browser ties the pairing secret to the whole domain, not to this folder: other pages on the same domain can read it.</p>
   </section>
 </main>

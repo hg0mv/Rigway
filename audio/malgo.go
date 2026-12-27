@@ -143,8 +143,8 @@ func (sc *SoundCard) Start(onCapture func([]int16)) error {
 }
 
 func (sc *SoundCard) Play(s []int16) {
-	up := sc.interp.Process(s)
 	sc.mu.Lock()
+	up := sc.interp.Process(s) // two senders can meet where the PTT changes hands
 	sc.queue = append(sc.queue, up...)
 	if max := DeviceRate / 2; len(sc.queue) > max { // keep latency below 0.5 s
 		sc.queue = sc.queue[len(sc.queue)-max:]

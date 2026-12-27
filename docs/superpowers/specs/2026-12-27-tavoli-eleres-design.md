@@ -2,6 +2,9 @@
 
 2026-12-27.
 
+A hang tömörítése később G.711-re változott (nem Opus): lásd
+`2026-12-27-tavoli-hang-design.md`.
+
 ## Miért
 
 A rádió mobilnetről is kezelhető legyen, a telefonra való telepítés nélkül, a

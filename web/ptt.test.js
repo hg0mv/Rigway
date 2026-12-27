@@ -80,3 +80,14 @@ test('letting go after a refused beat still releases', async t => {
   await ptt(true); await wait(1000); await ptt(false);
   assert.deepStrictEqual(sent.at(-1), { on: false });
 });
+
+test('changed tells every change of the key', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const told = [];
+  let accept = true;
+  const ptt = pttKey(async () => accept, 1000, on => told.push(on));
+  await ptt(true); await ptt(false);
+  accept = false;
+  await ptt(true);
+  assert.deepStrictEqual(told, [true, false, true, false]);
+});

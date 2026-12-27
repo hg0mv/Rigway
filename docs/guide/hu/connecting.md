@@ -73,10 +73,13 @@ A belépés 30 napig érvényes. A jelszó megváltoztatása mindenkit kiléptet
 
 ## Telefon az interneten át
 
-Bármelyik hálózaton lévő telefon (mobilneten is) tud hangolni, üzemmódot váltani és adni, telepítés nélkül. **Hang egyelőre nem megy át.** Kikapcsolva indul.
+Bármelyik hálózaton lévő telefon (mobilneten is) tud hangolni, üzemmódot váltani, hallgatni és beszélni, telepítés nélkül. Kikapcsolva indul.
 
 1. A Rigway gépén nyisd meg a **Beállítás → Telefonos elérés az interneten át** részt, és pipáld be a **Telefonos elérés engedélyezése** mezőt. Ezt csak erről a gépről lehet.
 2. Olvasd be a QR-kódot a telefon kamerájával, vagy nyisd meg ott a linket. A telefon megjegyzi a párosítást.
+3. A hanghoz nyomd meg a telefonon a **Hang bekapcsolása** gombot, és amikor a böngésző kérdezi, engedélyezd a mikrofont. A hangod csak akkor jut a rádióba, amíg nyomva tartod a PTT-t. A **Mikrofonerősítést** úgy állítsd, hogy beszéd közben a szint −12 és −6 dBFS között legyen.
+
+A hallgatás óránként kb. **40 MB mobiladatot** használ, ezért kapcsold ki a hangot, ha nem kell; adás közben a hangod nagyjából ugyanennyit tesz hozzá. Lezárt képernyőnél vagy háttérben lévő böngészővel nincs hang. Mikrofon-engedély nélkül is hallod a rádiót. A telefonos hanghoz a Rigway 0.3.0 vagy újabb verziója kell, és a Beállítás oldalon kiválasztott hangkártya.
 
 **A link egy kulcs.** Akinél megvan, adhat a rádióddal. Az **Új párosítás** gomb új linket készít, és azonnal minden telefont kiléptet.
 

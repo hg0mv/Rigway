@@ -73,10 +73,13 @@ The login lasts 30 days. Changing the password logs everyone out.
 
 ## Phone over the internet
 
-A phone on any network (mobile data included) can tune, change mode and transmit, with nothing to install. **Sound does not go over this yet.** It is off until you turn it on.
+A phone on any network (mobile data included) can tune, change mode, listen and talk, with nothing to install. It is off until you turn it on.
 
 1. On the Rigway machine open **Setup → Phone access over the internet** and tick **Allow phone access**. Only this machine can do that.
 2. Scan the QR code with the phone's camera, or open the link there. The phone remembers the pairing.
+3. For sound, press **Sound on** on the phone and allow the microphone when the browser asks. Your voice goes to the radio only while you hold PTT. Set **Microphone gain** so that the level stays between −12 and −6 dBFS while you speak.
+
+Listening uses about **40 MB of mobile data an hour**, so turn the sound off when you do not need it; while you transmit, your voice uses about as much again. There is no sound while the screen is locked or the browser is in the background. Without the microphone permission you still hear the radio. The phone's sound needs Rigway 0.3.0 or newer and a sound card chosen on the Setup page.
 
 **The link is a key.** Whoever has it can transmit with your radio. **New pairing** on the setup page makes a new one and logs every phone out at once.
 
