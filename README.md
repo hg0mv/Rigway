@@ -19,6 +19,8 @@ Védelem: adási időkorlát (alapból 3 perc, `-max-tx`).
 
 ### Hang beállítása
 
+A mikrofon jelét a böngésző szűri (100 Hz alatt), és a „Mikrofonerősítés” csúszkával erősíthető. A szintmérő PTT nélkül is mutatja a jelet: beszéd közben a csúcs −12 és −6 dBFS között legyen.
+
 A hangkártyát legegyszerűbb a varázslóban kiválasztani. Parancssorból is megy, név alapján; előbb listázd ki az eszközöket:
 
 ```sh
@@ -112,6 +114,7 @@ A programban TCI-t válassz, cím `localhost:50001` (más gépről a Rigway gép
 
 ```sh
 go test ./...
+node --test web/*.test.js   # a mikrofon jelfeldolgozása
 ```
 
 Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telepítve van): két CAT-kliens egyszerre, PTT-ütközés elutasítása (`RPRT -9`), lecsatlakozáskori PTT-elengedés, adási időkorlát. A Flrig-kaput a Hamlib saját FLRig-kliense (`rigctl -m 4`) is végigpróbálja, a TCI-kaput két egyszerre csatlakozó WebSocket-kliens.

@@ -94,6 +94,11 @@
       <label class="check">Hangerő <input id="vol" type="range" min="0" max="2" step="0.05" value="1"></label>
       <label class="check"><input id="mic" type="checkbox"> Mikrofon adáskor</label>
     </div>
+    <div class="row" style="margin-top:10px">
+      <label class="check">Mikrofonerősítés <input id="micgain" type="range" min="0" max="36" step="1" value="0"> <span id="micgainval">0 dB</span></label>
+    </div>
+    <div class="meter" style="margin-top:8px"><div id="micmeter"></div></div>
+    <p class="note" id="miclevel">Mikrofonszint: kapcsold be a mikrofont.</p>
     <canvas id="wf" width="512" height="180" style="margin-top:10px"></canvas>
     <div class="wfscale" id="wfscale"></div>
     <p class="note" id="audionote"></p>
@@ -104,6 +109,7 @@
     <div id="msg"></div>
   </section>
 </main>
+<script src="/micdsp.js"></script>
 <script>
 const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
 const $ = s => document.querySelector(s);
@@ -205,13 +211,14 @@ class RxPlayer extends AudioWorkletProcessor {
   }
 }
 registerProcessor('rx-player', RxPlayer);
+${MicHighpass.toString()}
 class MicCapture extends AudioWorkletProcessor {
-  constructor() { super(); this.ratio = sampleRate / ${RATE}; this.phase = 0; this.acc = 0; this.cnt = 0; this.buf = new Float32Array(${RATE / 50}); this.n = 0; }
+  constructor() { super(); this.hp = new MicHighpass(sampleRate, 100); this.ratio = sampleRate / ${RATE}; this.phase = 0; this.acc = 0; this.cnt = 0; this.buf = new Float32Array(${RATE / 50}); this.n = 0; }
   process(inputs) {
     const inp = inputs[0][0];
     if (!inp) return true;
     for (let i = 0; i < inp.length; i++) {
-      this.acc += inp[i]; this.cnt++; this.phase += 1;
+      this.acc += this.hp.step(inp[i]); this.cnt++; this.phase += 1;
       if (this.phase >= this.ratio) {
         this.phase -= this.ratio;
         this.buf[this.n++] = this.acc / this.cnt; this.acc = 0; this.cnt = 0;
@@ -286,17 +293,33 @@ async function startMic() {
   const mute = micCtx.createGain(); mute.gain.value = 0;
   micCtx.createMediaStreamSource(micStream).connect(cap); cap.connect(mute); mute.connect(micCtx.destination);
   cap.port.onmessage = e => {
+    const block = micBlock(e.data, Number($('#micgain').value));
+    showMicLevel(block); // also without PTT, so the level can be set in advance
     if (!keyed || !aws || aws.readyState !== 1) return; // audio only leaves the browser while transmitting
-    const f = e.data, s = new Int16Array(f.length);
-    for (let i = 0; i < f.length; i++) s[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
-    aws.send(s.buffer); window.rigwayStats.txFrames++;
+    aws.send(block.pcm.buffer); window.rigwayStats.txFrames++;
   };
 }
 function stopMic() {
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   if (micCtx) micCtx.close();
   micStream = null; micCtx = null;
+  micPeak = -90; $('#micmeter').style.width = '0';
+  $('#miclevel').textContent = 'Mikrofonszint: kapcsold be a mikrofont.';
 }
+
+// The peak falls back slowly so that it can be read.
+let micPeak = -90, micClippedAt = 0;
+function showMicLevel({ peakDb, clipped }) {
+  micPeak = Math.max(peakDb, micPeak - 0.4);
+  if (clipped) micClippedAt = Date.now();
+  $('#micmeter').style.width = Math.max(0, Math.min(100, (micPeak + 60) / 60 * 100)) + '%';
+  $('#miclevel').textContent = `Mikrofonszint: ${Math.round(micPeak)} dBFS` +
+    (Date.now() - micClippedAt < 1500 ? ' – TÚLVEZÉRELT, vedd lejjebb' : ' (beszéd közben −12 és −6 között jó)');
+}
+
+function setMicGain(v) { $('#micgain').value = v; $('#micgainval').textContent = $('#micgain').value + ' dB'; }
+setMicGain(localStorage.getItem('micGain') || 0);
+$('#micgain').oninput = () => { setMicGain($('#micgain').value); localStorage.setItem('micGain', $('#micgain').value); };
 $('#mic').onchange = e => { if (e.target.checked) startMic().catch(err => { msg('Mikrofon: ' + err.message); e.target.checked = false; }); else stopMic(); };
 
 const wf = $('#wf'), wctx = wf.getContext('2d');
