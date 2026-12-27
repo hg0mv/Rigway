@@ -158,7 +158,7 @@ func (h *Hub) checkTXLimit() {
 	owner, since, limit := h.pttOwner, h.pttSince, h.MaxTX
 	h.mu.Unlock()
 	if owner != "" && limit > 0 && time.Since(since) > limit {
-		log.Printf("adási időkorlát (%s) letelt, PTT elengedve: %s", limit, owner)
+		log.Printf("transmit time limit (%s) reached, PTT released: %s", limit, owner)
 		h.ReleasePTT(owner)
 	}
 }
@@ -167,7 +167,7 @@ func (h *Hub) checkTXLimit() {
 // crash during transmission can leave it keyed with nobody in control.
 func (h *Hub) RadioRestarted() {
 	if err := h.ReleasePTT(h.PTTOwner()); err != nil {
-		log.Printf("PTT-elengedés újraindulás után: %v", err)
+		log.Printf("releasing PTT after restart: %v", err)
 	}
 }
 

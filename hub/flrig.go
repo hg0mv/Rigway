@@ -69,7 +69,7 @@ func fromBrowser(w http.ResponseWriter, r *http.Request) bool {
 	if origin == "" {
 		return false
 	}
-	log.Printf("%s: weboldalról jövő kérés elutasítva (Origin: %q)", r.RemoteAddr, origin)
+	log.Printf("%s: request from a web page refused (Origin: %q)", r.RemoteAddr, origin)
 	http.Error(w, "Origin not allowed", http.StatusForbidden)
 	return true
 }
@@ -92,7 +92,7 @@ func (g *FlrigGateway) watch(done <-chan struct{}) {
 		last := g.seen[owner]
 		g.mu.Unlock()
 		if time.Since(last) > g.Idle {
-			log.Printf("%s %s óta hallgat adás közben, PTT elengedve", owner, g.Idle)
+			log.Printf("%s silent for %s while transmitting, PTT released", owner, g.Idle)
 			_ = g.Hub.ReleasePTT(owner)
 		}
 	}
@@ -409,7 +409,7 @@ func (g *FlrigGateway) call(owner string, c *xrCall) []byte {
 			err = g.Hub.ReleasePTT(owner)
 		}
 		if err != nil {
-			log.Printf("%s PTT kérése: %v", owner, err)
+			log.Printf("%s PTT request: %v", owner, err)
 			return fail(err)
 		}
 		return ok()

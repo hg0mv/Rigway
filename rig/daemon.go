@@ -98,7 +98,7 @@ func (d *Daemon) supervise(ctx context.Context, cfg DaemonConfig, p *process) {
 		if ctx.Err() != nil {
 			return
 		}
-		log.Printf("a rigctld váratlanul leállt (%v), újraindítás", p.cmd.ProcessState)
+		log.Printf("rigctld stopped unexpectedly (%v), restarting", p.cmd.ProcessState)
 		for p = nil; p == nil; {
 			select {
 			case <-ctx.Done():
@@ -107,10 +107,10 @@ func (d *Daemon) supervise(ctx context.Context, cfg DaemonConfig, p *process) {
 			}
 			var err error
 			if p, err = startProcess(ctx, cfg); err != nil && ctx.Err() == nil {
-				log.Printf("rádió: %v", err)
+				log.Printf("radio: %v", err)
 			}
 		}
-		log.Printf("a rigctld újraindult")
+		log.Printf("rigctld restarted")
 		if cfg.OnRestart != nil {
 			cfg.OnRestart()
 		}

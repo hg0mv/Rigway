@@ -57,7 +57,7 @@ func (g *TCIGateway) serveWS(w http.ResponseWriter, r *http.Request) {
 	defer log.Printf("%s lecsatlakozott", id)
 	defer func() {
 		if g.Hub.PTTOwner() == id {
-			log.Printf("%s adás közben bontott, PTT elengedve", id)
+			log.Printf("%s disconnected while transmitting, PTT released", id)
 			_ = g.Hub.ReleasePTT(id)
 		}
 	}()
@@ -296,7 +296,7 @@ func (g *TCIGateway) handle(id, msg string) []string {
 				err = g.Hub.ReleasePTT(id)
 			}
 			if err != nil {
-				log.Printf("%s PTT kérése: %v", id, err)
+				log.Printf("%s PTT request: %v", id, err)
 			}
 			// The answer to a set says whether this client transmits, so a
 			// refused key-up reads as "false".

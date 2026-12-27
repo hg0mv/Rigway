@@ -239,7 +239,7 @@ func (g *Guard) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !g.Store.Check(pw) {
-		log.Printf("sikertelen belépés innen: %s", addr)
+		log.Printf("failed login from %s", addr)
 		msg.Write(w, http.StatusUnauthorized, msg.New("auth.wrong_password"))
 		return
 	}
@@ -255,7 +255,7 @@ func (g *Guard) login(w http.ResponseWriter, r *http.Request) {
 		Name: cookieName, Value: token, Path: "/", MaxAge: int(SessionLife / time.Second),
 		HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode,
 	})
-	log.Printf("belépés innen: %s", addr)
+	log.Printf("login from %s", addr)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -274,7 +274,7 @@ func (g *Guard) setPassword(w http.ResponseWriter, r *http.Request, local bool) 
 			msg.Write(w, http.StatusBadRequest, bad)
 			return
 		}
-		log.Printf("jelszó mentése: %v", err)
+		log.Printf("saving the password: %v", err)
 		msg.Write(w, http.StatusInternalServerError, msg.New("auth.save_failed"))
 		return
 	}

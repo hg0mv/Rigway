@@ -40,7 +40,7 @@ func TestSetPasswordFlag(t *testing.T) {
 		t.Fatal("a régi jelszó elveszett")
 	}
 	// An empty line removes the password, and says so.
-	if out, err := setPasswordRun(t, config, "\n"); err != nil || !strings.Contains(out, "törölve") {
+	if out, err := setPasswordRun(t, config, "\n"); err != nil || !strings.Contains(out, "removed") {
 		t.Errorf("törlés: %v\n%s", err, out)
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(config), "auth.json")); !os.IsNotExist(err) {

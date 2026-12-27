@@ -38,7 +38,7 @@ func (g *CATGateway) handle(client net.Conn) {
 	defer client.Close()
 	backend, err := net.Dial("tcp", g.Backend)
 	if err != nil {
-		log.Printf("%s: backend nem érhető el: %v", id, err)
+		log.Printf("%s: backend not reachable: %v", id, err)
 		return
 	}
 	defer backend.Close()
@@ -72,7 +72,7 @@ func (g *CATGateway) handle(client net.Conn) {
 		line, err := rd.ReadString('\n')
 		if looksLikeHTTP(line) {
 			// A web page can POST to this port and hide commands in the body.
-			log.Printf("%s: HTTP-kérés a CAT-kapun, bontás", id)
+			log.Printf("%s: HTTP request on the CAT gateway, closing", id)
 			break
 		}
 		if line != "" {
@@ -90,7 +90,7 @@ func (g *CATGateway) handle(client net.Conn) {
 		}
 	}
 	if g.Hub.PTTOwner() == id {
-		log.Printf("%s adás közben bontott, PTT elengedve", id)
+		log.Printf("%s disconnected while transmitting, PTT released", id)
 		_ = g.Hub.ReleasePTT(id)
 	}
 }
@@ -106,7 +106,7 @@ func (g *CATGateway) ptt(id string, on bool) int {
 	case err == nil:
 		return 0
 	case err == ErrPTTBusy:
-		log.Printf("%s PTT kérése elutasítva: %v", id, err)
+		log.Printf("%s PTT request refused: %v", id, err)
 		return -9 // RIG_EACCESS-like: busy
 	default:
 		log.Printf("%s PTT hiba: %v", id, err)

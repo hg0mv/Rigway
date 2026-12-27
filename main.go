@@ -44,28 +44,28 @@ type options struct {
 
 func main() {
 	var (
-		model    = flag.Int("model", 0, "Hamlib rádiómodell száma (rigctl -l listázza; 1 = dummy). Felülírja a mentett beállítást")
-		device   = flag.String("device", "", "soros eszköz, pl. /dev/ttyUSB0 vagy COM3")
-		speed    = flag.Int("speed", 0, "soros sebesség (0 = Hamlib alapértelmezés)")
-		pttType  = flag.String("ptt-type", "", "PTT módja: RIG, DTR, RTS, NONE (alap: RIG)")
-		audioDev = flag.String("audio-device", "", "hangeszköz nevének része, pl. PCM2902; \"test\" = teszthang")
-		listAud  = flag.Bool("list-audio", false, "hangeszközök listázása és kilépés")
-		cfgPath  = flag.String("config", config.DefaultPath(), "a beállításfájl helye")
-		setPw    = flag.Bool("set-password", false, "a távoli elérés jelszavának beállítása és kilépés (a -config mellé kerül)")
+		model    = flag.Int("model", 0, "Hamlib radio model number (rigctl -l lists them; 1 = dummy). Overrides the saved setting")
+		device   = flag.String("device", "", "serial device, e.g. /dev/ttyUSB0 or COM3")
+		speed    = flag.Int("speed", 0, "serial speed (0 = Hamlib default)")
+		pttType  = flag.String("ptt-type", "", "PTT type: RIG, DTR, RTS, NONE (default: RIG)")
+		audioDev = flag.String("audio-device", "", "part of the audio device name, e.g. PCM2902; \"test\" = test tone")
+		listAud  = flag.Bool("list-audio", false, "list audio devices and exit")
+		cfgPath  = flag.String("config", config.DefaultPath(), "path of the settings file")
+		setPw    = flag.Bool("set-password", false, "set the password for remote access and exit (stored next to -config)")
 		o        options
-		httpAddr = flag.String("http", ":8080", "webes felület címe")
-		httpsAdr = flag.String("https", ":8443", "HTTPS cím (a mikrofonhoz kell, ha nem localhostról nyitod); üres = kikapcsolva")
-		certDir  = flag.String("cert-dir", defaultCertDir(), "a saját aláírású tanúsítvány helye")
+		httpAddr = flag.String("http", ":8080", "web interface address")
+		httpsAdr = flag.String("https", ":8443", "HTTPS address (needed for the microphone unless opened on localhost); empty = off")
+		certDir  = flag.String("cert-dir", defaultCertDir(), "where the self-signed certificate is kept")
 	)
-	flag.StringVar(&o.backend, "backend", "", "meglévő rigctld címe (pl. 127.0.0.1:4532); ha megadod, nem indul saját")
-	flag.IntVar(&o.intPort, "internal-port", 0, "a saját rigctld belső portja (0 = olyan szabad port, amelyet a böngészők nem érnek el)")
-	flag.StringVar(&o.catAddr, "cat", ":4532", "CAT-kapu címe (rigctld-kompatibilis)")
-	flag.StringVar(&o.flrigAddr, "flrig", ":12345", "Flrig-kapu címe (XML-RPC, fldigi és a Hamlib FLRig modellje); üres = kikapcsolva")
-	flag.StringVar(&o.tciAddr, "tci", ":50001", "TCI-kapu címe (WebSocket, JTDX, MSHV, Log4OM); üres = kikapcsolva")
-	flag.BoolVar(&o.lanGateways, "lan-gateways", false, "a CAT-, Flrig- és TCI-kapu a hálózatról is elérhető (jelszó nélkül!)")
-	flag.DurationVar(&o.maxTX, "max-tx", 3*time.Minute, "adási időkorlát (0 = nincs)")
-	flag.DurationVar(&o.poll, "poll", 250*time.Millisecond, "lekérdezési időköz")
-	flag.StringVar(&o.rigctl, "rigctld", "rigctld", "a rigctld program útvonala")
+	flag.StringVar(&o.backend, "backend", "", "address of a running rigctld (e.g. 127.0.0.1:4532); if given, none is started")
+	flag.IntVar(&o.intPort, "internal-port", 0, "internal port of our own rigctld (0 = a free port that browsers cannot reach)")
+	flag.StringVar(&o.catAddr, "cat", ":4532", "CAT gateway address (rigctld compatible)")
+	flag.StringVar(&o.flrigAddr, "flrig", ":12345", "Flrig gateway address (XML-RPC, fldigi and Hamlib's FLRig model); empty = off")
+	flag.StringVar(&o.tciAddr, "tci", ":50001", "TCI gateway address (WebSocket, JTDX, MSHV, Log4OM); empty = off")
+	flag.BoolVar(&o.lanGateways, "lan-gateways", false, "make the CAT, Flrig and TCI gateways reachable from the network (without a password!)")
+	flag.DurationVar(&o.maxTX, "max-tx", 3*time.Minute, "transmit time limit (0 = none)")
+	flag.DurationVar(&o.poll, "poll", 250*time.Millisecond, "polling interval")
+	flag.StringVar(&o.rigctl, "rigctld", "rigctld", "path of the rigctld program")
 	flag.Parse()
 	o.configPath = *cfgPath
 
@@ -126,7 +126,7 @@ func main() {
 	if *httpsAdr != "" {
 		cert, err := web.LoadOrCreateCert(*certDir)
 		if err != nil {
-			log.Fatalf("tanúsítvány: %v", err)
+			log.Fatalf("certificate: %v", err)
 		}
 		tlsSrv = &http.Server{Addr: *httpsAdr, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 			TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
@@ -135,7 +135,7 @@ func main() {
 				log.Printf("HTTPS: %v", err)
 			}
 		}()
-		log.Printf("HTTPS: https://<ennek-a-gépnek-a-címe>%s (saját aláírású tanúsítvány, a böngésző egyszer rákérdez)", *httpsAdr)
+		log.Printf("HTTPS: https://<this-machine's-address>%s (self-signed certificate, the browser asks once)", *httpsAdr)
 	}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -143,16 +143,16 @@ func main() {
 		}
 	}()
 	if _, p, err := net.SplitHostPort(*httpAddr); err == nil {
-		log.Printf("webes felület: http://localhost:%s", p)
+		log.Printf("web interface: http://localhost:%s", p)
 	}
 	if !store.Enabled() {
-		log.Printf("más gépről a webes felület nem érhető el, amíg nincs jelszó (Beállítás oldal vagy -set-password)")
+		log.Printf("the web interface is not reachable from other machines until a password is set (Setup page or -set-password)")
 	}
 
 	for ctx.Err() == nil {
 		saved, err := config.Load(o.configPath)
 		if err != nil {
-			log.Printf("beállítás: %v", err)
+			log.Printf("settings: %v", err)
 		}
 		st := override(saved)
 		restart := make(chan config.Station, 1)
@@ -160,7 +160,7 @@ func main() {
 		select {
 		case <-ctx.Done():
 		case s := <-restart:
-			log.Printf("új beállítás mentve, a rádió oldal újraindul (modell %d)", s.Model)
+			log.Printf("new settings saved, restarting the radio side (model %d)", s.Model)
 			set = map[string]bool{} // from now on the saved settings win
 		}
 	}
@@ -214,7 +214,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		h.SetError(msg.New("state.no_rig"))
 		cleanup = append(cleanup, h.Close)
 		current.Store(web.Handler(h, nil, wiz))
-		log.Printf("nincs beállított rádió: a varázsló a webes felületen fut")
+		log.Printf("no radio configured: the setup page is running in the web interface")
 		<-rctx.Done()
 		return
 	}
@@ -236,7 +236,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		}
 		port, err := internalPort(o.intPort)
 		if err != nil {
-			log.Printf("rádió: %v", err)
+			log.Printf("radio: %v", err)
 			wait.SetError(msg.Wrap("state.start_failed", err))
 			<-rctx.Done()
 			wait.Close()
@@ -251,7 +251,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 				}
 			},
 		}, 5*time.Second, func(err error) {
-			log.Printf("rádió: %v (5 másodpercenként újrapróbálom)", err)
+			log.Printf("radio: %v (retrying every 5 seconds)", err)
 			wait.SetError(msg.Wrap("state.retrying", err))
 		})
 		if d == nil { // new settings or shutdown
@@ -260,7 +260,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		}
 		cleanup = append(cleanup, d.Stop)
 		addr = d.Addr
-		log.Printf("rigctld elindult (modell %d) a %s címen", st.Model, addr)
+		log.Printf("rigctld started (model %d) at %s", st.Model, addr)
 	}
 	cleanup = append(cleanup, wait.Close)
 
@@ -281,7 +281,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		cleanup = append(cleanup, func() { ln.Close() })
 		gw := &hub.CATGateway{Hub: h, Backend: addr}
 		go func() { _ = gw.Serve(ln) }()
-		log.Printf("CAT-kapu: %s (WSJT-X-ben: Hamlib NET rigctl, cím: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
+		log.Printf("CAT gateway: %s (in WSJT-X: Hamlib NET rigctl, address: localhost:%s)", ln.Addr(), portOf(ln.Addr()))
 	}
 
 	xcvr := rigName(o.rigctl, st.Model)
@@ -349,7 +349,7 @@ func internalPort(chosen int) (int, error) {
 		return access.PrivatePort()
 	}
 	if !access.BrowserBlocked(chosen) {
-		log.Printf("FIGYELEM: a %d belső portot egy ezen a gépen megnyitott weboldal is eléri, és adásba kapcsolhatja a rádiót", chosen)
+		log.Printf("WARNING: internal port %d can be reached by a web page opened on this machine, which could key the radio", chosen)
 	}
 	return chosen, nil
 }
@@ -383,7 +383,7 @@ func listenRetry(addr string, lan bool) (net.Listener, error) {
 		var ln net.Listener
 		if ln, err = access.Listen(addr, lan); err == nil {
 			if a, ok := ln.Addr().(*net.TCPAddr); ok && !a.IP.IsLoopback() {
-				log.Printf("FIGYELEM: a %s kapu jelszó nélkül elérhető a hálózatról", addr)
+				log.Printf("WARNING: gateway %s is reachable from the network without a password", addr)
 			}
 			return ln, nil
 		}
@@ -397,11 +397,11 @@ func listAudio() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("Felvevő eszközök (a rádió vételi hangja):")
+	fmt.Println("Capture devices (the radio's receive audio):")
 	for _, n := range capt {
 		fmt.Println("  " + n)
 	}
-	fmt.Println("Lejátszó eszközök (a rádió adási hangja):")
+	fmt.Println("Playback devices (the radio's transmit audio):")
 	for _, n := range play {
 		fmt.Println("  " + n)
 	}

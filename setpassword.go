@@ -29,9 +29,9 @@ func setPassword(store *access.Store) error {
 		return err
 	}
 	if pw == "" {
-		fmt.Println("jelszó törölve: más gépről nem érhető el a Rigway")
+		fmt.Println("password removed: Rigway cannot be reached from other machines")
 	} else {
-		fmt.Println("jelszó beállítva; a korábbi belépések megszűntek")
+		fmt.Println("password set; earlier logins have ended")
 	}
 	return nil
 }
@@ -43,7 +43,7 @@ func askPassword() (string, error) {
 	if !term.IsTerminal(fd) {
 		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
 		if err != nil && (err != io.EOF || line == "") {
-			return "", fmt.Errorf("nem jött jelszó a bemeneten: %w", err)
+			return "", fmt.Errorf("no password on the input: %w", err)
 		}
 		return strings.TrimRight(line, "\r\n"), nil
 	}
@@ -53,16 +53,16 @@ func askPassword() (string, error) {
 		fmt.Println()
 		return string(b), err
 	}
-	first, err := read("Új jelszó (üres = törlés): ")
+	first, err := read("New password (empty = remove): ")
 	if err != nil {
 		return "", err
 	}
-	second, err := read("Még egyszer: ")
+	second, err := read("Again: ")
 	if err != nil {
 		return "", err
 	}
 	if first != second {
-		return "", errors.New("a két jelszó nem egyezik")
+		return "", errors.New("the two passwords differ")
 	}
 	return first, nil
 }

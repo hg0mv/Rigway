@@ -31,7 +31,7 @@ func (s *streams) remove(id string) {
 	}
 	owner := "web:" + id
 	if s.h.PTTOwner() == owner {
-		log.Printf("%s kapcsolata megszakadt adás közben, PTT elengedve", owner)
+		log.Printf("%s lost its connection while transmitting, PTT released", owner)
 		_ = s.h.ReleasePTT(owner)
 	}
 }

@@ -70,7 +70,7 @@ func OpenSoundCard(match string) (*SoundCard, error) {
 		}
 		n := pickDevice(names, match)
 		if n < 0 {
-			return nil, "", fmt.Errorf("nincs %q nevű hangeszköz (lista: -list-audio)", match)
+			return nil, "", fmt.Errorf("no audio device named %q (list: -list-audio)", match)
 		}
 		id := infos[n].ID
 		return &id, infos[n].Name(), nil
@@ -84,7 +84,7 @@ func OpenSoundCard(match string) (*SoundCard, error) {
 		sc.Close()
 		return nil, err
 	}
-	log.Printf("hang: vétel innen: %q, adás ide: %q", capName, playName)
+	log.Printf("audio: receiving from %q, transmitting to %q", capName, playName)
 	return sc, nil
 }
 
@@ -105,7 +105,7 @@ func (sc *SoundCard) Start(onCapture func([]int16)) error {
 		},
 	})
 	if err != nil {
-		return fmt.Errorf("felvevő eszköz: %w", err)
+		return fmt.Errorf("capture device: %w", err)
 	}
 	sc.capDev = cap
 
@@ -133,7 +133,7 @@ func (sc *SoundCard) Start(onCapture func([]int16)) error {
 	})
 	if err != nil {
 		cap.Uninit()
-		return fmt.Errorf("lejátszó eszköz: %w", err)
+		return fmt.Errorf("playback device: %w", err)
 	}
 	sc.playDev = play
 	if err := cap.Start(); err != nil {

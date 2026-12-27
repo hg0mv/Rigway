@@ -7,7 +7,7 @@ import "errors"
 // Available reports whether real sound card support is compiled in.
 const Available = false
 
-var errNoCgo = errors.New("hangkártya-támogatás nélkül fordítva (CGO_ENABLED=0); fordítsd C-fordítóval")
+var errNoCgo = errors.New("built without sound card support (CGO_ENABLED=0); build with a C compiler")
 
 func ListDevices() ([]string, []string, error) { return nil, nil, errNoCgo }
 
