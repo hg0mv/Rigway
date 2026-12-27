@@ -2,11 +2,11 @@
 # Puts the phone page and the signalling script into dist/site/, ready to be
 # uploaded into the web hosting's "rigway" folder.
 #
-#   sh deploy/site.sh
+#   sh deploy/site.sh [folder]
 set -eu
 cd "$(dirname "$0")/.."
 
-out=dist/site
+out=${1:-dist/site}
 rm -rf "$out"
 mkdir -p "$out"
 cp site/index.html site/remote.js site/privacy.html site/api.php site/.htaccess "$out/"

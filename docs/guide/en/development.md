@@ -36,10 +36,10 @@ Without a radio: `./rigway -model 1 -audio-device test`.
 
 ```sh
 go test ./...
-node --test web/*.test.js
+node --test web/*.test.js site/*.test.js
 ```
 
-Integration tests use Hamlib's dummy radio and are skipped without `rigctld`.
+Integration tests use Hamlib's dummy radio and are skipped without `rigctld`; those of the signalling script need `php` too.
 
 ## Layout
 
@@ -50,6 +50,8 @@ Integration tests use Hamlib's dummy radio and are skipped without `rigctld`.
 - `mixer/` – sound levels and warnings (PipeWire)
 - `msg/` – all texts, `en.json` and `hu.json`
 - `access/` – password, login, what is reachable from where
+- `remote/` – phone access: pairing, polling, WebRTC
+- `site/` – what goes on the web hosting: phone page and signalling script (`deploy/site.sh` puts it together)
 - `config/`, `setup/`, `version/` – saved settings, setup page data, version number
 - `deploy/`, `.github/workflows/` – installer, packaging, tests and releases
 

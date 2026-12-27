@@ -8,7 +8,7 @@ Rigway is a radio hub for amateur radio. It holds your transceiver's CAT connect
 
 - **One radio, many programs.** WSJT-X, JTDX, fldigi, loggers and others connect at the same time, over the rigctld, Flrig or TCI protocol.
 - **One transmitter at a time.** PTT is arbitrated: only one client can key the radio, a disconnected client is unkeyed at once, and transmissions are limited to 3 minutes by default.
-- **Operate from the browser:** tuning, bands and modes, S-meter, PTT, receive audio with a waterfall, and your microphone on transmit, from the same machine or from a phone on your home network.
+- **Operate from the browser:** tuning, bands and modes, S-meter, PTT, receive audio with a waterfall, and your microphone on transmit, from the same machine or from a phone on your home network. A phone on any other network can tune and transmit too (no sound yet).
 - **Any radio Hamlib knows.** Tried so far on a real Yaesu FT-891, on Linux.
 
 ## Get it

@@ -36,10 +36,10 @@ Rádió nélkül: `./rigway -model 1 -audio-device test`.
 
 ```sh
 go test ./...
-node --test web/*.test.js
+node --test web/*.test.js site/*.test.js
 ```
 
-Az integrációs tesztek a Hamlib álrádiójával futnak, `rigctld` nélkül kimaradnak.
+Az integrációs tesztek a Hamlib álrádiójával futnak, `rigctld` nélkül kimaradnak; a jelző szkript tesztjeihez `php` is kell.
 
 ## Felépítés
 
@@ -50,6 +50,8 @@ Az integrációs tesztek a Hamlib álrádiójával futnak, `rigctld` nélkül ki
 - `mixer/` – hangszintek és figyelmeztetések (PipeWire)
 - `msg/` – minden szöveg, `en.json` és `hu.json`
 - `access/` – jelszó, belépés, mi honnan érhető el
+- `remote/` – telefonos elérés: párosítás, lekérdezés, WebRTC
+- `site/` – ami a webtárhelyre kerül: telefonos oldal és jelző szkript (a `deploy/site.sh` rakja össze)
 - `config/`, `setup/`, `version/` – mentett beállítás, a beállítás oldal adatai, verziószám
 - `deploy/`, `.github/workflows/` – telepítő, csomagkészítés, tesztek és kiadás
 

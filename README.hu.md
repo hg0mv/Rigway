@@ -8,7 +8,7 @@ A Rigway rádióamatőr rádió-központ. Ő tartja a rádió CAT-kapcsolatát, 
 
 - **Egy rádió, több program.** A WSJT-X, a JTDX, az fldigi, a logprogramok egyszerre csatlakozhatnak rigctld, Flrig vagy TCI protokollon.
 - **Egyszerre egy adó.** A PTT-t a Rigway osztja ki: egyszerre csak egy kliens adhat, a lecsatlakozó klienst azonnal visszakapcsolja vételre, az adás pedig alapból 3 percre van korlátozva.
-- **Kezelés böngészőből:** hangolás, sávok és üzemmódok, S-méter, PTT, vételi hang vízeséssel, adáskor a saját mikrofonod; a gépen vagy az otthoni hálózaton telefonról is.
+- **Kezelés böngészőből:** hangolás, sávok és üzemmódok, S-méter, PTT, vételi hang vízeséssel, adáskor a saját mikrofonod; a gépen vagy az otthoni hálózaton telefonról is. Más hálózaton lévő telefonról is lehet hangolni és adni (hang még nincs).
 - **Minden rádió, amelyet a Hamlib ismer.** Eddig valódi Yaesu FT-891-en, Linuxon van kipróbálva.
 
 ## Letöltés

@@ -65,10 +65,31 @@ A fenti három port alapból csak a Rigway gépén futó programokat engedi, mer
 
 A Rigway gépén nem kell jelszó. Más eszköz csak jelszóval, HTTPS-en érheti el a webes felületet.
 
-1. A Rigway gépén állíts be jelszót: **Beállítás → Távoli elérés**, képernyő nélküli gépen `./rigway -set-password`.
+1. A Rigway gépén állíts be jelszót: **Beállítás → Elérés az otthoni hálózatról**, képernyő nélküli gépen `./rigway -set-password`.
 2. A másik eszközön nyisd meg a `https://<a Rigway gépének címe>:8443` címet. A `https://`-t ki kell írni.
 3. A tanúsítvány-figyelmeztetést egyszer fogadd el (a Rigway maga írja alá), majd lépj be.
 
 A belépés 30 napig érvényes. A jelszó megváltoztatása mindenkit kiléptet.
+
+## Telefon az interneten át
+
+Bármelyik hálózaton lévő telefon (mobilneten is) tud hangolni, üzemmódot váltani és adni, telepítés nélkül. **Hang egyelőre nem megy át.** Kikapcsolva indul.
+
+1. A Rigway gépén nyisd meg a **Beállítás → Telefonos elérés az interneten át** részt, és pipáld be a **Telefonos elérés engedélyezése** mezőt. Ezt csak erről a gépről lehet.
+2. Olvasd be a QR-kódot a telefon kamerájával, vagy nyisd meg ott a linket. A telefon megjegyzi a párosítást.
+
+**A link egy kulcs.** Akinél megvan, adhat a rádióddal. Az **Új párosítás** gomb új linket készít, és azonnal minden telefont kiléptet.
+
+Ha a telefon adás közben elveszti a kapcsolatot, a Rigway 3 másodpercen belül elengedi a PTT-t. Az adási időkorlát itt is érvényes.
+
+### Hogyan működik, és mikor nem
+
+A telefonos oldal és egy kis program egy webtárhelyen van (alapból `https://hg0mv.hu/rigway`). Csak a két fél első üzeneteit adják át egymásnak; utána a telefon közvetlenül és titkosítva beszél a Rigwayjel. Hogy a tárhely mit lát, az az oldal *Adatkezelés* linkjén olvasható.
+
+Relé nincs, ezért **egyes hálózatokról nem jön létre a kapcsolat** (gyakran szigorú NAT-os mobilszolgáltatói vagy céges hálózatok). Próbáld másik hálózatról. Ha van saját TURN-reléd, add meg a **Szerverek** alatt.
+
+### Saját szerver
+
+Töltsd le a kiadás oldaláról a `rigway-<verzió>-phone-page.zip` fájlt (vagy futtasd a `sh deploy/site.sh` parancsot), és töltsd fel a tartalmát egy PHP 8-as, HTTPS-es webtárhely egyik mappájába, a `.htaccess` fájllal együtt. A PHP-nak létre kell tudnia hozni ott a `data` mappát. Utána add meg a mappa címét a **Szerverek → Jelző szerver** mezőben. A `privacy.html` fájlban írd át az üzemeltetőt magadra.
 
 Elakadtál? Nézd meg a [hibakeresést](troubleshooting.md).

@@ -114,7 +114,7 @@
   "ui.setup.answers": "Done, the radio answers ({freq} kHz).",
   "ui.setup.continue": "On to the controls",
   "ui.setup.no_answer": "The radio does not answer{detail}. Check the port, the speed and the radio's CAT RATE menu.",
-  "ui.setup.remote": "Remote access",
+  "ui.setup.remote": "Access from your home network",
   "ui.setup.new_password": "New password (at least 8 characters)",
   "ui.setup.again": "Again",
   "ui.setup.password_save": "Save password",

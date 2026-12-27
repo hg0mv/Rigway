@@ -114,7 +114,7 @@
   "ui.setup.answers": "Kész, a rádió válaszol ({freq} kHz).",
   "ui.setup.continue": "Tovább a vezérlőhöz",
   "ui.setup.no_answer": "A rádió nem válaszol{detail}. Ellenőrizd a portot, a sebességet és a rádió CAT RATE menüjét.",
-  "ui.setup.remote": "Távoli elérés",
+  "ui.setup.remote": "Elérés az otthoni hálózatról",
   "ui.setup.new_password": "Új jelszó (legalább 8 karakter)",
   "ui.setup.again": "Még egyszer",
   "ui.setup.password_save": "Jelszó mentése",
