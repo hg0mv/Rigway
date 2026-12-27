@@ -43,8 +43,8 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 ## 4. Első nyilvános kiadás
 
 - [x] Új kinézet és angol nyelvű felület (terv: `superpowers/specs/2026-12-27-uj-felulet-design.md`)
-- [ ] Kész telepítőcsomagok (Linux x86-64, Raspberry Pi, Windows), hogy ne kelljen fordítani
-- [ ] Automatikus tesztelés és csomagkészítés (GitHub Actions)
+- [x] Kész telepítőcsomagok (Linux x86-64, Raspberry Pi, Windows), hogy ne kelljen fordítani
+- [x] Automatikus tesztelés és csomagkészítés (GitHub Actions)
 - [x] Verziószám a programban és a felületen
 - [ ] Próba Windowson és Raspberry Pi-n; a macOS támogatásáról döntés
 - [ ] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
