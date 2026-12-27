@@ -46,6 +46,10 @@ sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
 
 Ha ugyanazon a gépen fordított proxyt teszel a Rigway elé, minden kérés helyinek látszik, és a jelszó nem véd: ilyenkor a proxynak kell hitelesítenie.
 
+## Nyomva tartott gombnál megszakad az adás
+
+A böngésző és a Rigway közötti kapcsolat 2,5 másodpercnél hosszabban akadt meg, többnyire gyenge Wi-Fi miatt. A Rigway szándékosan engedi el a PTT-t: engedd fel a gombot, és nyomd meg újra.
+
 ## Egy program nem tud adásba kapcsolni
 
 Egyszerre csak egy kliens adhat; a PTT gomb kiírja, ki ad. Az adás 3 perc után megszakad (`-max-tx`).

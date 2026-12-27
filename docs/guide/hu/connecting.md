@@ -35,7 +35,7 @@ Nyomd meg a **Mentés és csatlakozás** gombot. Az oldal kiírja, válaszol-e a
 ![Vezérlőoldal](../img/main-hu.png)
 
 - **Hangolni** a gombokkal, a frekvencia fölött egérgörgővel vagy kHz-érték beírásával lehet. A sávgombok az FT8-frekvenciákra ugranak.
-- **Adni** a PTT gomb vagy a szóköz nyomva tartásával lehet.
+- **Adni** a PTT gomb vagy a szóköz nyomva tartásával lehet. Ha a Rigway 2,5 másodpercig nem hall az oldalról (elveszett jel, lefagyott telefon), elengedi a PTT-t.
 - A **Hang bekapcsolása** a vételt játssza le vízeséssel (0–6 kHz). Beszédhez pipáld be a **Mikrofon adáskor** négyzetet; a mikrofon csak addig jut a rádióba, amíg a PTT-t tartod. Beszéd közben a szint csúcsa −12 és −6 dBFS között legyen; a **Mikrofonerősítés** csúszkával állítható.
 - PipeWire-t használó Linuxon a **Szintek és erősítés** résznél a rádió hangkártyájának vételi és adási szintje is állítható. A Rigway figyelmeztet, ha ez a kártya a rendszer alapértelmezett kimenete, vagy más program is rá van kötve, mert a rendszer hangjai adásba mehetnek. Futó WSJT-X mellett a második figyelmeztetés természetes.
 

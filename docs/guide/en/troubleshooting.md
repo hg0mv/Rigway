@@ -46,6 +46,10 @@ sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp
 
 If you put a reverse proxy on the same machine in front of Rigway, every request looks local and the password does not protect: the proxy must do the authentication.
 
+## Transmission stops while the button is held
+
+The connection between the browser and Rigway stalled for more than 2.5 seconds, usually weak Wi-Fi. Rigway releases PTT on purpose: let go and press again.
+
 ## A program cannot key the radio
 
 Only one client transmits at a time; the PTT button shows who is transmitting. Transmissions are cut off after 3 minutes (`-max-tx`).

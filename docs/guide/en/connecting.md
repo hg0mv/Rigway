@@ -35,7 +35,7 @@ Press **Save and connect**. The page tells you whether the radio answers.
 ![Control page](../img/main-en.png)
 
 - **Tune** with the buttons, the mouse wheel over the frequency, or by typing a value in kHz. The band buttons jump to the FT8 frequencies.
-- **Transmit** by holding the PTT button or the space bar.
+- **Transmit** by holding the PTT button or the space bar. If Rigway hears nothing from the page for 2.5 seconds (lost signal, frozen phone), it releases PTT.
 - **Sound on** plays the receiver with a waterfall (0–6 kHz). Tick **Microphone when transmitting** to talk; the microphone reaches the radio only while you hold PTT. While speaking, the level should peak between −12 and −6 dBFS; adjust it with **Microphone gain**.
 - On Linux with PipeWire, **Levels and gain** also sets the receive and transmit level of the radio's sound card. Rigway warns you if that card is the system's default output or another program is connected to it, because system sounds could go on air. With WSJT-X or similar running, the second warning is expected.
 
