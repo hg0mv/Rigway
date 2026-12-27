@@ -50,7 +50,7 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 - macOS: az első kiadásban nincs csomag
 - [x] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
 - [x] A függőségek licencének ellenőrzése (GPL-3.0 kompatibilitás)
-- [ ] A repó átállítása nyilvánosra
+- [x] A repó átállítása nyilvánosra
 
 **Kész, ha:** egy idegen a letöltött csomaggal, segítség nélkül be tudja üzemelni.
 
