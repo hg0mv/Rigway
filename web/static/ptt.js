@@ -4,18 +4,21 @@
 // pttKey returns ptt(on). send(body) posts {on} or {alive: true} and resolves
 // to whether the server accepted it.
 function pttKey(send, every = 1000) {
-  let keyed = false, beats = null;
+  // keyed: the key is down and transmitting. owed: the server may think we
+  // transmit, so letting go has to say so. Answers to an earlier press are
+  // told apart by its number and ignored.
+  let keyed = false, owed = false, press = 0, beats = null;
   const stop = () => { clearInterval(beats); beats = null; };
   return async function ptt(on) {
-    if (on === keyed) return;
-    keyed = on;
+    if (on ? keyed : !owed) return;
+    const mine = ++press;
+    keyed = owed = on;
     stop();
     const ok = await send({ on });
-    if (!on) return;
-    if (!ok) { keyed = false; return; }
-    if (!keyed || beats) return; // let go, or keyed again, while waiting
+    if (!on || mine !== press) return;
+    if (!ok) { keyed = owed = false; return; }
     beats = setInterval(async () => {
-      if (!await send({ alive: true }) && keyed) { keyed = false; stop(); }
+      if (!await send({ alive: true }) && mine === press) { keyed = false; stop(); }
     }, every);
   };
 }

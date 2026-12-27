@@ -35,7 +35,9 @@ type Hub struct {
 	state    State
 	pttOwner string
 	pttSince time.Time
-	subs     map[chan State]struct{}
+	// unsure: the radio did not confirm that it is receiving.
+	unsure bool
+	subs   map[chan State]struct{}
 
 	// MaxTX is the transmit time limit; 0 disables it.
 	MaxTX time.Duration
@@ -122,6 +124,7 @@ func (h *Hub) Run(ctx context.Context, every time.Duration) {
 	for {
 		h.poll()
 		h.checkTXLimit()
+		h.retryUnkey()
 		select {
 		case <-ctx.Done():
 			return
@@ -185,9 +188,11 @@ func (h *Hub) AcquirePTT(owner string) error {
 	h.pttOwner, h.pttSince = owner, time.Now()
 	h.mu.Unlock()
 	if err := h.rig.SetPTT(true); err != nil {
+		h.setUnsure(true) // the radio may have keyed and only the reply got lost
 		h.clearOwner(owner)
 		return err
 	}
+	h.setUnsure(false)
 	h.update(func(s *State) { s.PTT = true; s.PTTOwner = owner })
 	return nil
 }
@@ -202,6 +207,7 @@ func (h *Hub) ReleasePTT(owner string) error {
 	}
 	h.mu.Unlock()
 	err := h.rig.SetPTT(false)
+	h.setUnsure(err != nil)
 	h.clearOwner(owner)
 	h.update(func(s *State) {
 		if err == nil {
@@ -218,6 +224,26 @@ func (h *Hub) clearOwner(owner string) {
 		h.pttOwner = ""
 	}
 	h.mu.Unlock()
+}
+
+func (h *Hub) setUnsure(v bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.unsure = v
+}
+
+// retryUnkey keeps telling the radio to receive until it confirms, as long
+// as nobody else has taken the PTT.
+func (h *Hub) retryUnkey() {
+	h.mu.Lock()
+	needed := h.unsure && h.pttOwner == ""
+	h.mu.Unlock()
+	if !needed || h.rig.SetPTT(false) != nil {
+		return
+	}
+	h.setUnsure(false)
+	log.Printf("PTT released after retrying")
+	h.update(func(s *State) { s.PTT = false })
 }
 
 // PTTOwner returns who currently transmits ("" if nobody).

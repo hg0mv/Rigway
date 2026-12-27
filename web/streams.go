@@ -95,8 +95,10 @@ func (s *streams) silent(id string, t **time.Timer) {
 	delete(s.beats, id)
 	owner := "web:" + id
 	if s.h.PTTOwner() == owner {
-		log.Printf("%s went silent while transmitting, PTT released", owner)
-		_ = s.h.ReleasePTT(owner)
+		log.Printf("%s went silent while transmitting, releasing PTT", owner)
+		if err := s.h.ReleasePTT(owner); err != nil {
+			log.Printf("%s: releasing PTT failed, retrying: %v", owner, err)
+		}
 	}
 }
 
