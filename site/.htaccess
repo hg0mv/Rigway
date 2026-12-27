@@ -1,0 +1,5 @@
+# The data files are also guarded by their first line.
+<FilesMatch "\.tmp$">
+	Require all denied
+</FilesMatch>
+Options -Indexes

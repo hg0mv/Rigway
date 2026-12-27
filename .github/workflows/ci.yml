@@ -24,8 +24,8 @@ jobs:
       - name: Hamlib
         run: |
           sudo apt-get update
-          sudo apt-get install -y libhamlib-utils
-          command -v rigctld rigctl
+          sudo apt-get install -y libhamlib-utils php-cli
+          command -v rigctld rigctl php
       - name: Format and vet
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
