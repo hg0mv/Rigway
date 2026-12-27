@@ -82,6 +82,7 @@
 </main>
 <script src="/i18n.js"></script>
 <script src="/dial.js"></script>
+<script src="/ptt.js"></script>
 <script src="/micdsp.js"></script>
 <script>
 const id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
@@ -127,13 +128,10 @@ function go() { const v = parseKHz($('#khz').value, lang); if (!isNaN(v)) setFre
 $('#go').onclick = go; $('#khz').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
 // PTT: hold the button or the space bar.
-let keyed = false;
-async function ptt(on) {
-  if (on === keyed) return;
-  keyed = on;
-  const ok = await post('/api/ptt', { id, on });
-  if (!ok && on) keyed = false;
-}
+// A refused heartbeat is no news to the user: the key shows the state.
+const ptt = pttKey(body => body.alive
+  ? fetch('/api/ptt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...body }) }).then(r => r.ok, () => true)
+  : post('/api/ptt', { id, ...body }));
 const pttBtn = $('#ptt');
 pttBtn.addEventListener('pointerdown', e => { pttBtn.setPointerCapture(e.pointerId); ptt(true); });
 ['pointerup', 'pointercancel'].forEach(ev => pttBtn.addEventListener(ev, () => ptt(false)));
