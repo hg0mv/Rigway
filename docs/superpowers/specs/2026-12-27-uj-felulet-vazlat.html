@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Rigway – látványterv</title>
+<h2>C irány az összes funkcióval</h2>
+<p class="subtitle">Balra gépen (világos), jobbra telefonon (sötét, „éjszakai” változat). </p>
+
+<style>
+.wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.pg{--bg:#f2eee4;--ink:#1d1b16;--q:#7a7261;--ln:#cfc6b0;--ac:#c2410c;--trk:#ddd5c0;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:10px;padding:16px;font:13px/1.35 system-ui,sans-serif;width:620px}
+.pg.dark{--bg:#15130f;--ink:#ece5d3;--q:#9a9180;--ln:#38332a;--ac:#e8692c;--trk:#302b22;width:320px;border-radius:26px}
+.pg *{box-sizing:border-box}
+.pg .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pg .sp{flex:1}
+.pg .lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--q)}
+.pg .f{font:64px/1 "DejaVu Serif",Georgia,serif;letter-spacing:-1px}
+.pg.dark .f{font-size:46px}
+.pg .rule{border-top:2px solid var(--ink);margin:10px 0}
+.pg .thin{border-top:1px solid var(--ln);margin:12px 0}
+.pg .t{display:inline-block;padding:4px 3px;margin-right:8px;border-bottom:3px solid transparent}
+.pg .t.on{border-color:var(--ac);font-weight:700}
+.pg .btn{border:1px solid var(--ink);border-radius:3px;padding:5px 11px}
+.pg .scale{height:28px;position:relative;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 12px);background-size:100% 55%;background-repeat:no-repeat;background-position:bottom}
+.pg .needle{position:absolute;left:46%;top:0;bottom:-4px;width:3px;background:var(--ac)}
+.pg .nums{display:flex;justify-content:space-between;font-size:10px;color:var(--q)}
+.pg .bar{flex:1;height:8px;background:var(--trk);position:relative;min-width:80px}
+.pg .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.pg .sl{flex:1;height:2px;background:var(--ink);position:relative;min-width:80px}
+.pg .sl i{position:absolute;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--ac)}
+.pg .ptt{width:104px;height:104px;border-radius:50%;background:var(--ac);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.pg .ptt small{font-weight:400;font-size:10px}
+.pg.dark .ptt{width:100%;height:76px;border-radius:40px}
+.pg .warn{border-left:4px solid var(--ac);padding:4px 10px;margin-bottom:10px}
+.pg .wf{height:130px;border:1px solid var(--ink);background:
+ linear-gradient(90deg,transparent 21%,#c2410c 22%,transparent 23%),
+ linear-gradient(90deg,transparent 57%,#c2410caa 58%,transparent 60%),
+ linear-gradient(90deg,transparent 73%,#c2410c77 74%,transparent 75%),
+ repeating-linear-gradient(0deg,var(--trk) 0 3px,var(--bg) 3px 6px)}
+</style>
+
+<div class="wrap">
+<div class="pg">
+  <div class="r"><b style="font:700 21px 'DejaVu Serif',serif">Rigway</b><span class="sp"></span><span class="lbl">● kapcsolódva · CAT 1</span><span class="lbl"><b>HU</b> / EN</span><span class="lbl">beállítás</span></div>
+  <div class="rule"></div>
+  <div class="r" style="flex-wrap:nowrap">
+    <div style="flex:1"><div class="lbl">40 méter · LSB</div><div class="f">7 093,00</div><div class="lbl">kHz</div></div>
+    <div class="ptt">PTT<small>szóköz</small></div>
+  </div>
+  <div class="scale" style="margin-top:12px"><div class="needle"></div></div>
+  <div class="nums"><span>7080</span><span>7085</span><span>7090</span><span>7095</span><span>7100</span><span>7105</span></div>
+  <div class="r" style="margin-top:8px"><span class="btn">−1 kHz</span><span class="btn">−</span><span class="btn">100 Hz ▾</span><span class="btn">+</span><span class="btn">+1 kHz</span><span class="sp"></span><span style="border-bottom:1px solid var(--ink);color:var(--q);padding:4px 30px 2px 0">kHz beírása</span><span class="btn">Ugrás</span></div>
+  <div class="thin"></div>
+  <div class="r"><span class="lbl" style="width:60px">Sáv</span><div><span class="t">160</span><span class="t">80</span><span class="t on">40</span><span class="t">30</span><span class="t">20</span><span class="t">17</span><span class="t">15</span><span class="t">12</span><span class="t">10</span><span class="t">6</span><span class="t">2</span></div></div>
+  <div class="r"><span class="lbl" style="width:60px">Mód</span><div><span class="t">USB</span><span class="t on">LSB</span><span class="t">CW</span><span class="t">PKTUSB</span><span class="t">AM</span><span class="t">FM</span></div></div>
+  <div class="thin"></div>
+  <div class="r"><span class="lbl" style="width:60px">S-méter</span><span class="bar"><i style="width:62%"></i></span><b>S7</b></div>
+  <div class="thin"></div>
+  <div class="warn">Más program is a rádió hangkártyájára van kötve, a hangja adásba mehet.</div>
+  <div class="r"><span class="btn">▶ Hang bekapcsolása</span><span>☐ Mikrofon adáskor</span><span class="sp"></span><span class="lbl">hangerő</span><span class="sl" style="max-width:120px"><i style="left:50%"></i></span></div>
+  <div class="wf" style="margin-top:10px"></div>
+  <div class="r" style="margin-top:10px"><span class="lbl" style="width:90px">Vételi jel</span><span class="bar"><i style="width:55%"></i></span><span>−22 dB</span></div>
+  <div class="r" style="margin-top:6px"><span class="lbl" style="width:90px">Mikrofon</span><span class="bar"><i style="width:30%"></i></span><span>−30 dB</span></div>
+  <div class="r" style="margin-top:14px"><span class="lbl" style="width:90px">Vételi szint</span><span class="sl"><i style="left:50%"></i></span><span>50%</span></div>
+  <div class="r" style="margin-top:12px"><span class="lbl" style="width:90px">Adási szint</span><span class="sl"><i style="left:54%"></i></span><span>54%</span></div>
+  <div class="r" style="margin-top:12px"><span class="lbl" style="width:90px">Mik. erősítés</span><span class="sl"><i style="left:20%"></i></span><span>6 dB</span></div>
+</div>
+
+<div class="pg dark">
+  <div class="r"><b style="font:700 19px 'DejaVu Serif',serif">Rigway</b><span class="sp"></span><span class="lbl">● <b>HU</b>/EN · ⚙</span></div>
+  <div class="rule"></div>
+  <div class="lbl">40 méter · LSB</div><div class="f">7 093,00</div>
+  <div class="scale" style="margin-top:10px"><div class="needle"></div></div>
+  <div class="r" style="margin-top:10px;justify-content:space-between"><span class="btn">−1k</span><span class="btn">−</span><span class="btn">100 Hz ▾</span><span class="btn">+</span><span class="btn">+1k</span></div>
+  <div class="thin"></div>
+  <div><span class="t">80</span><span class="t on">40</span><span class="t">30</span><span class="t">20</span><span class="t">17</span><span class="t">15</span><span class="t">10 ›</span></div>
+  <div><span class="t">USB</span><span class="t on">LSB</span><span class="t">CW</span><span class="t">PKTUSB</span><span class="t">›</span></div>
+  <div class="thin"></div>
+  <div class="r"><span class="bar"><i style="width:62%"></i></span><b>S7</b></div>
+  <div class="thin"></div>
+  <div class="r"><span class="btn">▶ Hang</span><span>☐ Mikrofon</span></div>
+  <div class="wf" style="margin-top:10px;height:90px"></div>
+  <div class="lbl" style="margin:8px 0 12px">Szintek és erősítés ▾</div>
+  <div class="ptt">PTT<small>tartsd nyomva</small></div>
+</div>
+</div>
