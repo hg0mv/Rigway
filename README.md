@@ -132,7 +132,7 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 - Nincs hitelesítés: a helyi hálózaton bárki vezérelheti és átállíthatja. **Csak megbízható otthoni hálózaton futtasd**, ne tedd ki az internetre.
 - A CAT-kapu a PTT-n kívül minden parancsot átenged.
 - A Flrig- és a TCI-kapu csak az A VFO-t kezeli (osztott üzem nincs), a TCI-n nincs hang- és IQ-folyam. Valódi kliensekkel (fldigi, JTDX) még nincs kipróbálva.
-- A CAT, a PTT és a védelem Yaesu FT-891-en ki van próbálva; a hang még nincs valódi rádión tesztelve.
+- A CAT, a PTT, a védelem, valamint a vételi és adási hang Yaesu FT-891-en ki van próbálva.
 
 ## Licenc
 
