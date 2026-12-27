@@ -184,7 +184,11 @@ function connect() {
   es.onerror = () => {
     render({ ...state, connected: false, error: 'a szerver nem érhető el' });
     // The session may have ended (password changed or expired): log in again.
-    fetch('/api/auth').then(r => { if (r.status === 401) location.href = '/login.html'; }).catch(() => {});
+    fetch('/api/auth').then(async r => {
+      if (r.status === 401) location.href = '/login.html';
+      // The password was removed: say why, not just that nothing answers.
+      else if (r.status === 403) render({ ...state, connected: false, error: (await r.text()).trim() });
+    }).catch(() => {});
   };
 }
 connect();

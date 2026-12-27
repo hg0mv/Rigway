@@ -3,6 +3,7 @@ package access
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -23,6 +24,7 @@ const (
 // password is set.
 type Guard struct {
 	Store     *Store
+	HTTPPort  string           // named to someone at the machine who came by its LAN address
 	HTTPSPort string           // where plain HTTP from outside is sent; "" = refuse it
 	Now       func() time.Time // nil = time.Now
 	Recheck   time.Duration    // how often open requests re-check the session; 0 = 2 s
@@ -54,7 +56,11 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 	local := isLocal(r)
 	if !local {
 		if !g.Store.Enabled() {
-			http.Error(w, "A Rigway más gépről csak jelszóval érhető el. Állítsd be a Rigwayt futtató gépen, a Beállítás oldalon.", http.StatusForbidden)
+			here := "http://localhost"
+			if g.HTTPPort != "" {
+				here += ":" + g.HTTPPort
+			}
+			http.Error(w, "A Rigway más gépről csak jelszóval érhető el. Állítsd be a Rigwayt futtató gépen: nyisd meg ott a "+here+" címet, és válaszd a Beállítást.", http.StatusForbidden)
 			return
 		}
 		if r.TLS == nil {
@@ -256,7 +262,13 @@ func (g *Guard) setPassword(w http.ResponseWriter, r *http.Request, local bool) 
 		return
 	}
 	if err := g.Store.SetPassword(pw); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		var bad PasswordError
+		if errors.As(err, &bad) {
+			http.Error(w, bad.Error(), http.StatusBadRequest)
+			return
+		}
+		log.Printf("jelszó mentése: %v", err)
+		http.Error(w, "a jelszó mentése nem sikerült, a részletek a Rigway naplójában", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

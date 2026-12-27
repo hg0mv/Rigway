@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -34,6 +33,8 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup) http.Handler {
 	}
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
+
+	live := &streams{h: h, open: map[string]int{}}
 
 	mux.HandleFunc("GET /api/audio", audioHandler(h, eng))
 
@@ -62,13 +63,8 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup) http.Handler {
 		w.Header().Set("Cache-Control", "no-cache")
 		ch, cancel := h.Subscribe()
 		defer cancel()
-		owner := "web:" + id
-		defer func() {
-			if h.PTTOwner() == owner {
-				log.Printf("%s kapcsolata megszakadt adás közben, PTT elengedve", owner)
-				_ = h.ReleasePTT(owner)
-			}
-		}()
+		live.add(id)
+		defer live.remove(id)
 		for {
 			select {
 			case <-r.Context().Done():
@@ -126,12 +122,16 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup) http.Handler {
 			http.Error(w, "hibás id", http.StatusBadRequest)
 			return
 		}
-		owner := "web:" + req.ID
 		var err error
 		if req.On {
-			err = h.AcquirePTT(owner)
+			ok, kerr := live.key(req.ID)
+			if !ok {
+				http.Error(w, "nincs élő kapcsolat a szerverrel, frissítsd az oldalt", http.StatusConflict)
+				return
+			}
+			err = kerr
 		} else {
-			err = h.ReleasePTT(owner)
+			err = h.ReleasePTT("web:" + req.ID)
 		}
 		if errors.Is(err, hub.ErrPTTBusy) {
 			http.Error(w, err.Error(), http.StatusConflict)

@@ -26,6 +26,12 @@ const (
 	secretBytes      = 32
 )
 
+// PasswordError says why a new password was not accepted; other errors of
+// SetPassword are failures of the machine.
+type PasswordError string
+
+func (e PasswordError) Error() string { return string(e) }
+
 // Store keeps the password hash and the session signing key in a file of
 // its own (not in config.json, which the wizard rewrites as a whole). Every
 // call reads the file, so a password set from the command line takes effect
@@ -70,10 +76,10 @@ func (s *Store) SetPassword(pw string) error {
 		return nil
 	}
 	if utf8.RuneCountInString(pw) < minPasswordRunes {
-		return errors.New("a jelszó legalább 8 karakter legyen")
+		return PasswordError("a jelszó legalább 8 karakter legyen")
 	}
 	if len(pw) > maxPasswordBytes {
-		return errors.New("a jelszó túl hosszú: legfeljebb 72 bájt (ékezetes betűből kevesebb fér el)")
+		return PasswordError("a jelszó túl hosszú: legfeljebb 72 bájt (ékezetes betűből kevesebb fér el)")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
 	if err != nil {

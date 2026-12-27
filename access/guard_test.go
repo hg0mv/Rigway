@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -233,6 +235,33 @@ func TestPasswordOnlyLocally(t *testing.T) {
 	}
 	if code := set(`{"password":""}`); code != 204 || g.Store.Enabled() {
 		t.Errorf("törlés: %d", code)
+	}
+}
+
+// Somebody sitting at the machine but using its LAN address must be told
+// which address does work.
+func TestRefusalNamesLocalAddress(t *testing.T) {
+	g := newGuard(t, "")
+	g.HTTPPort = "8080"
+	body := serve(g.Wrap(ok), req{from: lanPeer, host: "192.168.1.2:8080"}).Body.String()
+	if !strings.Contains(body, "http://localhost:8080") {
+		t.Errorf("üzenet: %s", body)
+	}
+}
+
+// A failing disk is not the user's mistake, and file paths stay in the log.
+func TestPasswordSaveFailure(t *testing.T) {
+	g := newGuard(t, "")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "file"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g.Store = OpenStore(filepath.Join(dir, "file", "auth.json"))
+	q := local("POST", "/api/password")
+	q.body = `{"password":"titkos jelszó"}`
+	w := serve(g.Wrap(ok), q)
+	if w.Code != 500 || strings.Contains(w.Body.String(), dir) {
+		t.Errorf("%d %s", w.Code, w.Body)
 	}
 }
 

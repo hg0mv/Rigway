@@ -114,6 +114,7 @@ func main() {
 	})
 	// This machine gets in freely; others need HTTPS and a password.
 	guard := &access.Guard{Store: store}
+	_, guard.HTTPPort, _ = net.SplitHostPort(*httpAddr)
 	if *httpsAdr != "" {
 		_, guard.HTTPSPort, _ = net.SplitHostPort(*httpsAdr)
 	}
