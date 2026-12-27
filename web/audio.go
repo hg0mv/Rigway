@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"github.com/hg0mv/Rigway/msg"
 	"net/http"
 	"time"
 
@@ -19,11 +20,11 @@ func audioHandler(h *hub.Hub, eng *audio.Engine) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")
 		if !validID.MatchString(id) {
-			http.Error(w, "hibás id", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("err.bad_id"))
 			return
 		}
 		if eng == nil {
-			http.Error(w, "a hang nincs bekapcsolva (-audio-device)", http.StatusServiceUnavailable)
+			msg.Write(w, http.StatusServiceUnavailable, msg.New("audio.disabled"))
 			return
 		}
 		c, err := websocket.Accept(w, r, nil)

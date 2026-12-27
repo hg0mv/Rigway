@@ -12,6 +12,7 @@ import (
 	"crypto/tls"
 	"flag"
 	"fmt"
+	"github.com/hg0mv/Rigway/msg"
 	"log"
 	"net"
 	"net/http"
@@ -193,13 +194,13 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		NeedsSetup: !st.Configured() && o.backend == "",
 		Apply: func(s config.Station) error {
 			if err := config.Save(o.configPath, s); err != nil {
-				return fmt.Errorf("mentés: %w", err)
+				return msg.Wrap("setup.save_failed", err)
 			}
 			applyOnce.Do(func() {
 				// Hide this station's state at once, so nobody reads the
 				// old radio's state as the answer to the new settings.
 				h := hub.New(rig.NewClient("127.0.0.1:1"))
-				h.SetError("újraindítás az új beállítással…")
+				h.SetError(msg.New("state.restarting"))
 				current.Store(web.Handler(h, nil, wiz))
 				restart <- s
 				cancel()
@@ -210,7 +211,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	if wiz.NeedsSetup {
 		h := hub.New(rig.NewClient("127.0.0.1:1"))
-		h.SetError("nincs beállított rádió – nyisd meg a varázslót")
+		h.SetError(msg.New("state.no_rig"))
 		cleanup = append(cleanup, h.Close)
 		current.Store(web.Handler(h, nil, wiz))
 		log.Printf("nincs beállított rádió: a varázsló a webes felületen fut")
@@ -221,7 +222,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	// Until the radio answers, the UI shows that we are connecting (and the
 	// previous station's state is gone).
 	wait := hub.New(rig.NewClient("127.0.0.1:1"))
-	wait.SetError("csatlakozás a rádióhoz…")
+	wait.SetError(msg.New("state.connecting"))
 	current.Store(web.Handler(wait, nil, wiz))
 
 	// Set once the hub exists, for the restart callback below.
@@ -236,7 +237,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		port, err := internalPort(o.intPort)
 		if err != nil {
 			log.Printf("rádió: %v", err)
-			wait.SetError("a rádió nem indult: " + err.Error())
+			wait.SetError(msg.Wrap("state.start_failed", err))
 			<-rctx.Done()
 			wait.Close()
 			return
@@ -251,7 +252,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 			},
 		}, 5*time.Second, func(err error) {
 			log.Printf("rádió: %v (5 másodpercenként újrapróbálom)", err)
-			wait.SetError("a rádió nem indult, újrapróbálom: " + err.Error())
+			wait.SetError(msg.Wrap("state.retrying", err))
 		})
 		if d == nil { // new settings or shutdown
 			wait.Close()

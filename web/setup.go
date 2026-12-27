@@ -1,6 +1,7 @@
 package web
 
 import (
+	"github.com/hg0mv/Rigway/msg"
 	"net/http"
 	"strconv"
 	"strings"
@@ -30,7 +31,7 @@ func (st *Setup) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/setup/rigs", func(w http.ResponseWriter, r *http.Request) {
 		rigs, err := setup.Rigs(st.Rigctl)
 		if err != nil && len(rigs) == 0 {
-			http.Error(w, "a Hamlib rádiólistája nem érhető el: "+err.Error(), http.StatusBadGateway)
+			msg.Write(w, http.StatusBadGateway, msg.Wrap("setup.rigs_failed", err))
 			return
 		}
 		writeJSON(w, rigs)
@@ -38,7 +39,7 @@ func (st *Setup) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/setup/caps", func(w http.ResponseWriter, r *http.Request) {
 		m, err := strconv.Atoi(r.URL.Query().Get("model"))
 		if err != nil || m < 1 {
-			http.Error(w, "hibás modell", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("setup.bad_model"))
 			return
 		}
 		writeJSON(w, setup.RigCaps(st.Rigctl, m))
@@ -65,11 +66,11 @@ func (st *Setup) register(mux *http.ServeMux) {
 		}
 		s.PTTType = strings.ToUpper(s.PTTType)
 		if err := s.Validate(); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, err)
 			return
 		}
 		if err := st.Apply(s); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			msg.Write(w, http.StatusInternalServerError, err)
 			return
 		}
 		writeJSON(w, map[string]bool{"ok": true})

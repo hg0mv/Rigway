@@ -14,6 +14,7 @@ import (
 
 	"github.com/hg0mv/Rigway/hub"
 	"github.com/hg0mv/Rigway/mixer"
+	"github.com/hg0mv/Rigway/msg"
 	"github.com/hg0mv/Rigway/rig"
 )
 
@@ -33,7 +34,7 @@ func (f *fakeMixer) Set(_ context.Context, capture, playback *float64) error {
 type mixerReply struct {
 	Available         bool
 	Capture, Playback *float64
-	Warnings          []string
+	Warnings          []msg.Message
 }
 
 func mixerHandler(t *testing.T, opts ...Option) http.Handler {
@@ -80,16 +81,16 @@ func TestMixerState(t *testing.T) {
 	}
 	m.state.DefaultOutput, m.state.CaptureMuted, m.state.PlaybackMuted = true, true, true
 	m.state.Others = []string{"firefox", "speech-dispatcher"}
-	all := strings.Join(mixerGet(t, h).Warnings, "\n")
-	for _, want := range []string{
-		"alapértelmezett kimenete",
-		"firefox, speech-dispatcher",
-		"felvevő eszköze némítva",
-		"lejátszó eszköze némítva",
-	} {
-		if !strings.Contains(all, want) {
-			t.Errorf("hiányzik: %q\n%s", want, all)
-		}
+	w := mixerGet(t, h).Warnings
+	codes := []string{}
+	for _, m := range w {
+		codes = append(codes, m.Code)
+	}
+	if got, want := strings.Join(codes, " "), "warn.default_output warn.others warn.capture_muted warn.playback_muted"; got != want {
+		t.Fatalf("%q, want %q", got, want)
+	}
+	if n := w[1].Args["names"]; n != "firefox, speech-dispatcher" {
+		t.Errorf("names: %q", n)
 	}
 }
 

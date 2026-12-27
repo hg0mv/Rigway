@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/hg0mv/Rigway/msg"
 	"os"
 	"path/filepath"
 )
@@ -26,19 +27,19 @@ var validPTT = map[string]bool{"": true, "RIG": true, "DTR": true, "RTS": true, 
 // Validate checks the values a browser may send.
 func (s Station) Validate() error {
 	if s.Model < 1 || s.Model > 1_000_000 {
-		return errors.New("érvénytelen rádiómodell")
+		return msg.New("config.bad_model")
 	}
 	if s.Model != 1 && s.Model != 2 && s.Device == "" { // dummy and NET rigctl need no port
-		return errors.New("add meg a soros portot")
+		return msg.New("config.no_port")
 	}
 	if s.Speed < 0 || s.Speed > 1_000_000 {
-		return errors.New("érvénytelen sebesség")
+		return msg.New("config.bad_speed")
 	}
 	if !validPTT[s.PTTType] {
-		return errors.New("érvénytelen PTT-mód")
+		return msg.New("config.bad_ptt")
 	}
 	if len(s.Device) > 256 || len(s.AudioDevice) > 256 {
-		return errors.New("túl hosszú név")
+		return msg.New("config.name_too_long")
 	}
 	return nil
 }

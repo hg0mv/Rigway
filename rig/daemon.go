@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/hg0mv/Rigway/msg"
 	"io"
 	"log"
 	"net"
@@ -141,7 +142,7 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	cmd.Stdout = io.MultiWriter(&muted{os.Stderr, cfg.quiet}, out)
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("rigctld indítása: %w", err)
+		return nil, msg.Wrap("rig.start_failed", err)
 	}
 	p := &process{cmd: cmd, done: make(chan struct{})}
 	go func() { _ = cmd.Wait(); close(p.done) }()
@@ -150,14 +151,14 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	for time.Now().Before(deadline) {
 		select {
 		case <-p.done:
-			msg := strings.TrimSpace(string(bytes.ToValidUTF8(out.b, nil)))
-			if i := strings.LastIndex(msg, "\n"); i >= 0 {
-				msg = msg[i+1:]
+			line := strings.TrimSpace(string(bytes.ToValidUTF8(out.b, nil)))
+			if i := strings.LastIndex(line, "\n"); i >= 0 {
+				line = line[i+1:]
 			}
-			if msg == "" {
-				msg = "a rigctld kilépett"
+			if line == "" {
+				return nil, msg.New("rig.exited")
 			}
-			return nil, fmt.Errorf("rigctld: %s", msg)
+			return nil, msg.New("rig.failed", "detail", line)
 		default:
 		}
 		if c, err := net.DialTimeout("tcp", cfg.addr(), 300*time.Millisecond); err == nil {
@@ -168,5 +169,5 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	}
 	_ = cmd.Process.Kill()
 	<-p.done
-	return nil, fmt.Errorf("rigctld nem válaszol: %s", cfg.addr())
+	return nil, msg.New("rig.no_answer", "addr", cfg.addr())
 }

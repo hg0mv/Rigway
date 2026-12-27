@@ -4,7 +4,7 @@ package hub
 
 import (
 	"context"
-	"errors"
+	"github.com/hg0mv/Rigway/msg"
 	"log"
 	"sync"
 	"time"
@@ -14,19 +14,19 @@ import (
 
 // State is a snapshot of the radio and the hub.
 type State struct {
-	Connected  bool   `json:"connected"`
-	Freq       int64  `json:"freq"`
-	Mode       string `json:"mode"`
-	Passband   int    `json:"passband"`
-	PTT        bool   `json:"ptt"`
-	Strength   *int   `json:"strength,omitempty"`
-	PTTOwner   string `json:"pttOwner"`
-	CATClients int    `json:"catClients"`
-	Error      string `json:"error,omitempty"`
+	Connected  bool         `json:"connected"`
+	Freq       int64        `json:"freq"`
+	Mode       string       `json:"mode"`
+	Passband   int          `json:"passband"`
+	PTT        bool         `json:"ptt"`
+	Strength   *int         `json:"strength,omitempty"`
+	PTTOwner   string       `json:"pttOwner"`
+	CATClients int          `json:"catClients"`
+	Error      *msg.Message `json:"error,omitempty"`
 }
 
 // ErrPTTBusy is returned when another client already transmits.
-var ErrPTTBusy = errors.New("az adást más kliens foglalja")
+var ErrPTTBusy error = msg.New("ptt.busy")
 
 type Hub struct {
 	rig *rig.Client
@@ -83,8 +83,8 @@ func (h *Hub) Close() {
 }
 
 // SetError marks the hub as not connected, with a reason shown in the UI.
-func (h *Hub) SetError(msg string) {
-	h.update(func(s *State) { s.Connected = false; s.Error = msg })
+func (h *Hub) SetError(m *msg.Message) {
+	h.update(func(s *State) { s.Connected = false; s.Error = m })
 }
 
 // update applies f to the state and notifies subscribers if it changed.
@@ -108,6 +108,10 @@ func stateEqual(a, b State) bool {
 		return false
 	}
 	a.Strength, b.Strength = nil, nil
+	if (a.Error == nil) != (b.Error == nil) || (a.Error != nil && (a.Error.Code != b.Error.Code || a.Error.Text != b.Error.Text)) {
+		return false
+	}
+	a.Error, b.Error = nil, nil
 	return a == b
 }
 
@@ -129,7 +133,7 @@ func (h *Hub) Run(ctx context.Context, every time.Duration) {
 func (h *Hub) poll() {
 	freq, err := h.rig.Freq()
 	if err != nil {
-		h.update(func(s *State) { s.Connected = false; s.Error = err.Error() })
+		h.update(func(s *State) { s.Connected = false; s.Error = msg.From(err) })
 		return
 	}
 	mode, pb, merr := h.rig.Mode()
@@ -139,7 +143,7 @@ func (h *Hub) poll() {
 		strength = &v
 	}
 	h.update(func(s *State) {
-		s.Connected, s.Error, s.Freq, s.Strength = true, "", freq, strength
+		s.Connected, s.Error, s.Freq, s.Strength = true, nil, freq, strength
 		if merr == nil {
 			s.Mode, s.Passband = mode, pb
 		}

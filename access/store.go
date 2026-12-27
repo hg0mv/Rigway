@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/hg0mv/Rigway/msg"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -25,12 +26,6 @@ const (
 	maxPasswordBytes = 72 // bcrypt ignores the rest
 	secretBytes      = 32
 )
-
-// PasswordError says why a new password was not accepted; other errors of
-// SetPassword are failures of the machine.
-type PasswordError string
-
-func (e PasswordError) Error() string { return string(e) }
 
 // Store keeps the password hash and the session signing key in a file of
 // its own (not in config.json, which the wizard rewrites as a whole). Every
@@ -76,10 +71,10 @@ func (s *Store) SetPassword(pw string) error {
 		return nil
 	}
 	if utf8.RuneCountInString(pw) < minPasswordRunes {
-		return PasswordError("a jelszó legalább 8 karakter legyen")
+		return msg.New("password.short")
 	}
 	if len(pw) > maxPasswordBytes {
-		return PasswordError("a jelszó túl hosszú: legfeljebb 72 bájt (ékezetes betűből kevesebb fér el)")
+		return msg.New("password.long")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
 	if err != nil {
@@ -132,7 +127,7 @@ func sign(secret []byte, expiry string) string {
 func (s *Store) NewSession(now time.Time) (string, error) {
 	c, ok := s.load()
 	if !ok {
-		return "", errors.New("nincs jelszó beállítva")
+		return "", msg.New("password.none")
 	}
 	return sign(c.Secret, strconv.FormatInt(now.Add(SessionLife).Unix(), 10)), nil
 }

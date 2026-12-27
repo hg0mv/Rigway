@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/hg0mv/Rigway/msg"
 	"io/fs"
 	"net/http"
 	"regexp"
@@ -37,6 +38,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 	}
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
+	mux.Handle("/lang/", http.StripPrefix("/lang/", http.FileServer(http.FS(msg.Files))))
 
 	registerMixer(mux, o.mixer)
 
@@ -57,12 +59,12 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")
 		if !validID.MatchString(id) {
-			http.Error(w, "hibás id", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("err.bad_id"))
 			return
 		}
 		fl, ok := w.(http.Flusher)
 		if !ok {
-			http.Error(w, "streaming nem támogatott", http.StatusInternalServerError)
+			msg.Write(w, http.StatusInternalServerError, msg.New("err.no_streaming"))
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -94,7 +96,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			return
 		}
 		if req.Hz < 100_000 || req.Hz > 3_000_000_000 {
-			http.Error(w, "frekvencia tartományon kívül", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("err.freq_range"))
 			return
 		}
 		reply(w, h.Rig().SetFreq(req.Hz))
@@ -110,7 +112,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 		}
 		req.Mode = strings.ToUpper(req.Mode)
 		if !modes[req.Mode] || req.Passband < 0 || req.Passband > 50_000 {
-			http.Error(w, "ismeretlen üzemmód", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("err.unknown_mode"))
 			return
 		}
 		reply(w, h.Rig().SetMode(req.Mode, req.Passband))
@@ -125,14 +127,14 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			return
 		}
 		if !validID.MatchString(req.ID) {
-			http.Error(w, "hibás id", http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, msg.New("err.bad_id"))
 			return
 		}
 		var err error
 		if req.On {
 			ok, kerr := live.key(req.ID)
 			if !ok {
-				http.Error(w, "nincs élő kapcsolat a szerverrel, frissítsd az oldalt", http.StatusConflict)
+				msg.Write(w, http.StatusConflict, msg.New("err.no_stream"))
 				return
 			}
 			err = kerr
@@ -140,7 +142,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 			err = h.ReleasePTT("web:" + req.ID)
 		}
 		if errors.Is(err, hub.ErrPTTBusy) {
-			http.Error(w, err.Error(), http.StatusConflict)
+			msg.Write(w, http.StatusConflict, err)
 			return
 		}
 		reply(w, err)
@@ -151,7 +153,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		http.Error(w, "hibás kérés", http.StatusBadRequest)
+		msg.Write(w, http.StatusBadRequest, msg.New("err.bad_request"))
 		return false
 	}
 	return true
@@ -159,7 +161,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 
 func reply(w http.ResponseWriter, err error) {
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		msg.Write(w, http.StatusBadGateway, err)
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})

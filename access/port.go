@@ -1,7 +1,7 @@
 package access
 
 import (
-	"errors"
+	"github.com/hg0mv/Rigway/msg"
 	"net"
 	"slices"
 	"strconv"
@@ -26,5 +26,5 @@ func PrivatePort() (int, error) {
 			return p, nil
 		}
 	}
-	return 0, errors.New("nincs szabad belső port a rigctld számára (add meg: -internal-port)")
+	return 0, msg.New("port.none")
 }

@@ -6,8 +6,8 @@ package mixer
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"github.com/hg0mv/Rigway/msg"
 	"math"
 	"os"
 	"os/exec"
@@ -190,7 +190,7 @@ func (m *Mixer) Set(ctx context.Context, capture, playback *float64) error {
 	}
 	// Check both first, so that nothing changes on an error.
 	if (capture != nil && d.captureID == 0) || (playback != nil && d.playbackID == 0) {
-		return errors.New("a rádió hangkártyája nem található")
+		return msg.New("mixer.device_missing")
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

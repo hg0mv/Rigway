@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/hg0mv/Rigway/msg"
 	"log"
 	"net"
 	"net/http"
@@ -38,6 +39,10 @@ type attempts struct {
 	last time.Time
 }
 
+// public are the files of the login page: all that is served without a
+// session, matched exactly.
+var public = map[string]bool{"/login.html": true, "/i18n.js": true, "/style.css": true, "/lang/en.json": true, "/lang/hu.json": true}
+
 // Wrap returns next behind the guard.
 func (g *Guard) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { g.serve(w, r, next) })
@@ -50,7 +55,7 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 	// A browser says where a request comes from: only our own pages may
 	// send one, even from this machine.
 	if origin := r.Header.Get("Origin"); origin != "" && !sameOrigin(origin, r.Host) {
-		http.Error(w, "idegen weboldalról jövő kérés", http.StatusForbidden)
+		msg.Write(w, http.StatusForbidden, msg.New("auth.foreign_origin"))
 		return
 	}
 	local := isLocal(r)
@@ -60,7 +65,9 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 			if g.HTTPPort != "" {
 				here += ":" + g.HTTPPort
 			}
-			http.Error(w, "A Rigway más gépről csak jelszóval érhető el. Állítsd be a Rigwayt futtató gépen: nyisd meg ott a "+here+" címet, és válaszd a Beállítást.", http.StatusForbidden)
+			// Shown by the browser as it is: no page is there to translate it.
+			lang := msg.Lang(r.Header.Get("Accept-Language"))
+			http.Error(w, msg.Translate(lang, msg.New("auth.no_password", "url", here)), http.StatusForbidden)
 			return
 		}
 		if r.TLS == nil {
@@ -75,7 +82,7 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 	}
 	var token string
 	if !local {
-		if r.URL.Path == "/login.html" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+		if public[r.URL.Path] && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -84,7 +91,7 @@ func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler)
 		}
 		if !g.Store.Valid(token, g.now()) {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
-				http.Error(w, "jelentkezz be", http.StatusUnauthorized)
+				msg.Write(w, http.StatusUnauthorized, msg.New("auth.login_required"))
 			} else {
 				http.Redirect(w, r, "/login.html", http.StatusFound)
 			}
@@ -176,7 +183,7 @@ func isLocal(r *http.Request) bool {
 func (g *Guard) toHTTPS(w http.ResponseWriter, r *http.Request) {
 	name := hostName(r.Host)
 	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || g.HTTPSPort == "" || name == "" {
-		http.Error(w, "más gépről csak HTTPS-en", http.StatusForbidden)
+		msg.Write(w, http.StatusForbidden, msg.New("auth.https_only"))
 		return
 	}
 	http.Redirect(w, r, "https://"+net.JoinHostPort(name, g.HTTPSPort)+r.URL.RequestURI(), http.StatusFound)
@@ -215,7 +222,7 @@ func readPassword(w http.ResponseWriter, r *http.Request) (string, bool) {
 		Password *string `json:"password"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil || req.Password == nil {
-		http.Error(w, "hibás kérés", http.StatusBadRequest)
+		msg.Write(w, http.StatusBadRequest, msg.New("err.bad_request"))
 		return "", false
 	}
 	return *req.Password, true
@@ -228,12 +235,12 @@ func (g *Guard) login(w http.ResponseWriter, r *http.Request) {
 	}
 	addr := hostName(r.RemoteAddr)
 	if !g.attempt(addr) {
-		http.Error(w, "túl sok próbálkozás, várj egy percet", http.StatusTooManyRequests)
+		msg.Write(w, http.StatusTooManyRequests, msg.New("auth.too_many"))
 		return
 	}
 	if !g.Store.Check(pw) {
 		log.Printf("sikertelen belépés innen: %s", addr)
-		http.Error(w, "hibás jelszó", http.StatusUnauthorized)
+		msg.Write(w, http.StatusUnauthorized, msg.New("auth.wrong_password"))
 		return
 	}
 	g.mu.Lock()
@@ -241,7 +248,7 @@ func (g *Guard) login(w http.ResponseWriter, r *http.Request) {
 	g.mu.Unlock()
 	token, err := g.Store.NewSession(g.now())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		msg.Write(w, http.StatusInternalServerError, err)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -254,7 +261,7 @@ func (g *Guard) login(w http.ResponseWriter, r *http.Request) {
 
 func (g *Guard) setPassword(w http.ResponseWriter, r *http.Request, local bool) {
 	if !local {
-		http.Error(w, "a jelszó csak a Rigwayt futtató gépen állítható", http.StatusForbidden)
+		msg.Write(w, http.StatusForbidden, msg.New("auth.local_only"))
 		return
 	}
 	pw, ok := readPassword(w, r)
@@ -262,13 +269,13 @@ func (g *Guard) setPassword(w http.ResponseWriter, r *http.Request, local bool) 
 		return
 	}
 	if err := g.Store.SetPassword(pw); err != nil {
-		var bad PasswordError
+		var bad *msg.Message // says why the password was not accepted
 		if errors.As(err, &bad) {
-			http.Error(w, bad.Error(), http.StatusBadRequest)
+			msg.Write(w, http.StatusBadRequest, bad)
 			return
 		}
 		log.Printf("jelszó mentése: %v", err)
-		http.Error(w, "a jelszó mentése nem sikerült, a részletek a Rigway naplójában", http.StatusInternalServerError)
+		msg.Write(w, http.StatusInternalServerError, msg.New("auth.save_failed"))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
