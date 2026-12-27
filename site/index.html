@@ -63,7 +63,17 @@
 
   <!-- /controls -->
 
-  <p class="note" data-i18n="ui.remote.no_sound">Sound does not come over the internet yet.</p>
+  <section id="sound" hidden>
+    <div class="row"><button type="button" id="soundbtn" data-i18n="ui.audio.on">Sound on</button></div>
+    <p class="note" id="soundnote" role="status"></p>
+    <div id="micbox" hidden>
+      <div class="bar"><div id="micmeter"></div></div>
+      <p class="note" id="miclevel"></p>
+      <label class="check"><span class="label" data-i18n="ui.mic.gain">Microphone gain</span> <input id="micgain" type="range" min="0" max="36" step="1" value="0"> <span class="value" id="micgainval">0 dB</span></label>
+    </div>
+    <audio id="player" autoplay playsinline></audio>
+  </section>
+  <p class="note" id="nosound" data-i18n="ui.remote.no_audio" hidden>This Rigway has no sound device.</p>
   <p class="note"><button type="button" id="forget" data-i18n="ui.remote.forget" hidden>Forget this pairing</button></p>
   <footer class="note"><a href="privacy.html" data-i18n="ui.remote.privacy">Privacy</a> <span id="version"></span></footer>
 </main>
@@ -73,6 +83,7 @@
 <script src="control.js"></script>
 <script src="pairing.js"></script>
 <script src="remote.js"></script>
+<script src="sound.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 initI18n();
@@ -82,7 +93,32 @@ const storage = { getItem: k => localStorage.getItem(k), setItem: (k, v) => loca
 const secret = takeSecret(location, storage, history);
 let link = null, me = '', show = () => {}, report = () => {}, last = {};
 
+const sound = phoneSound({
+  mediaDevices: navigator.mediaDevices || { getUserMedia: () => Promise.reject(new Error('no microphone here')) },
+  AudioContext: window.AudioContext, MediaStream: window.MediaStream, player: $('#player'),
+  send: c => !!link && link.send(c),
+  talk: track => { if (link) link.talk(track); },
+  level: db => {
+    $('#micmeter').style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+    $('#miclevel').textContent = t('ui.mic.level', { db: Math.round(db) }) + ' · ' + t(db > -1 ? 'ui.mic.clipped' : 'ui.mic.good');
+  },
+  note: key => { $('#soundnote').textContent = key ? t(key) : ''; },
+  changed: () => {
+    $('#soundbtn').textContent = t(sound.on() ? 'ui.audio.off' : 'ui.audio.on');
+    $('#soundbtn').dataset.i18n = sound.on() ? 'ui.audio.off' : 'ui.audio.on';
+    $('#micbox').hidden = !sound.mic();
+  },
+  frame: f => requestAnimationFrame(f),
+});
+$('#soundbtn').onclick = () => (sound.on() ? sound.stop() : sound.start());
+function setGain(v) { $('#micgain').value = v; $('#micgainval').textContent = $('#micgain').value + ' dB'; sound.gain(Number($('#micgain').value)); }
+let savedGain = 0;
+try { savedGain = storage.getItem('micGain') || 0; } catch { /* storage is off */ }
+setGain(savedGain);
+$('#micgain').oninput = () => { setGain($('#micgain').value); try { storage.setItem('micGain', $('#micgain').value); } catch { /* not remembered */ } };
+
 const { ptt } = startControls({
+  onKey: keyed => sound.key(keyed),
   me: () => me,
   onState: cb => { show = s => { last = s; cb(s); }; },
   onError: cb => { report = cb; },
@@ -94,7 +130,7 @@ function status(text, bad) {
   $('#remotemsg').textContent = text;
   $('#remotemsg').className = bad ? 'bad' : '';
 }
-const lost = error => { $('#ptt').disabled = true; show({ ...last, connected: false, ptt: false, pttOwner: '', strength: undefined, error }); };
+const lost = error => { sound.stop(); $('#sound').hidden = true; $('#nosound').hidden = true; $('#ptt').disabled = true; show({ ...last, connected: false, ptt: false, pttOwner: '', strength: undefined, error }); };
 
 function connect() {
   if (link) link.close();
@@ -104,8 +140,11 @@ function connect() {
   link = dial({
     secret, fetch: window.fetch.bind(window), RTCPeerConnection: window.RTCPeerConnection,
     pairing: { station, offerMAC, answerMAC },
+    codecs: () => { const r = window.RTCRtpReceiver; return r && r.getCapabilities ? r.getCapabilities('audio').codecs : []; },
     on: {
-      hello: h => { me = h.you; status(''); $('#ptt').disabled = false; $('#version').textContent = 'Rigway ' + h.version; },
+      track: track => sound.heard(track),
+      // A Rigway from before the sound says nothing about it.
+      hello: h => { me = h.you; status(''); $('#sound').hidden = h.audio !== true; $('#nosound').hidden = h.audio !== false; $('#ptt').disabled = false; $('#version').textContent = 'Rigway ' + h.version; },
       state: s => show(s),
       error: e => report(tm(e)),
       unsteady: () => ptt(false),
@@ -121,7 +160,7 @@ function connect() {
 }
 
 // Leaving the page or putting the phone away ends transmitting.
-document.addEventListener('visibilitychange', () => { if (document.hidden) ptt(false); else if (secret && !link) connect(); });
+document.addEventListener('visibilitychange', () => { sound.away(document.hidden); if (document.hidden) ptt(false); else if (secret && !link) connect(); });
 window.addEventListener('pagehide', () => { ptt(false); if (link) { link.close(); link = null; } });
 window.addEventListener('pageshow', e => { if (e.persisted && secret) connect(); });
 

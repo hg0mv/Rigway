@@ -19,11 +19,12 @@ function takeSecret(location, storage, history) {
 }
 
 // dial connects to Rigway. o: {secret, fetch, RTCPeerConnection, pairing,
-// on: {hello, state, error, unsteady, fail(textKey, args)}}. It returns
-// {send(command) → whether it went out, close()}. fail is called once, and the
+// codecs() → what the browser can receive,
+// on: {hello, state, error, unsteady, track, fail(textKey, args)}}. It returns
+// {send(command) → whether it went out, talk(track or null), close()}. fail is called once, and the
 // connection is closed by then.
 function dial(o) {
-  let pc = null, channel = null, done = false, ready = false;
+  let pc = null, channel = null, voice = null, done = false, ready = false;
   const timers = new Set();
   const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); return id; };
   const sleep = ms => new Promise(r => later(r, ms));
@@ -64,6 +65,12 @@ function dial(o) {
     pc = new o.RTCPeerConnection({ iceServers: [{ urls: STUN }] });
     let direct = null; // the timer of the connection itself
     channel = pc.createDataChannel('ctl');
+    // The place for the sound, taken now so that nothing has to be agreed
+    // again when it is turned on. G.711 is what Rigway speaks.
+    voice = pc.addTransceiver('audio', { direction: 'sendrecv' });
+    const g711 = (o.codecs ? o.codecs() : []).filter(c => c.mimeType.toLowerCase() === 'audio/pcmu');
+    if (g711.length && voice.setCodecPreferences) voice.setCodecPreferences(g711);
+    pc.ontrack = e => o.on.track(e.track);
     channel.onopen = () => forget(direct);
     channel.onmessage = e => hear(e.data);
     channel.onclose = () => fail('ui.remote.lost');
@@ -105,6 +112,7 @@ function dial(o) {
       channel.send(JSON.stringify(command));
       return true;
     },
+    talk(track) { if (voice && !done) voice.sender.replaceTrack(track).catch(() => {}); },
     close,
   };
 }

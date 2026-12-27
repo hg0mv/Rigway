@@ -5,6 +5,7 @@
 //                  resolves to whether it was taken
 //   onState(cb)    cb(state) whenever the radio's state changes
 //   onError(cb)    cb(text) when something was refused
+//   onKey(keyed)   optional: this page's key went down or up
 // Needs i18n.js, dial.js and ptt.js, and initI18n() done.
 function startControls(transport) {
   const $ = s => document.querySelector(s);
@@ -43,7 +44,8 @@ function startControls(transport) {
   $('#go').onclick = go; $('#khz').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 
   // PTT: hold the button or the space bar.
-  const ptt = pttKey(body => transport.send(body.alive ? { t: 'alive' } : { t: 'ptt', on: body.on }));
+  const ptt = pttKey(body => transport.send(body.alive ? { t: 'alive' } : { t: 'ptt', on: body.on }), 1000,
+    keyed => { if (transport.onKey) transport.onKey(keyed); });
   const pttBtn = $('#ptt');
   pttBtn.addEventListener('pointerdown', e => { pttBtn.setPointerCapture(e.pointerId); ptt(true); });
   ['pointerup', 'pointercancel'].forEach(ev => pttBtn.addEventListener(ev, () => ptt(false)));

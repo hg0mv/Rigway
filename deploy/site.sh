@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 out=${1:-dist/site}
 rm -rf "$out"
 mkdir -p "$out"
-cp site/index.html site/remote.js site/privacy.html site/api.php site/.htaccess "$out/"
+cp site/index.html site/remote.js site/sound.js site/privacy.html site/api.php site/.htaccess "$out/"
 cp web/static/style.css web/static/dial.js web/static/ptt.js web/static/control.js web/static/pairing.js "$out/"
 # As the Go server does: the dictionaries in front of the language code.
 {

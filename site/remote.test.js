@@ -28,11 +28,15 @@ test('the secret from the link is kept and leaves the address bar', () => {
 // setup gives dial a signalling server that answers with answer(offer), and a
 // connection that opens nothing by itself.
 function setup(answer) {
-  const got = { fails: [], states: [], errors: [], hellos: [], sent: [] };
+  const got = { fails: [], states: [], errors: [], hellos: [], sent: [], transceivers: [], replaced: [], tracks: [] };
   const channel = { readyState: 'connecting', send: m => got.sent.push(JSON.parse(m)), close() {} };
   class Peer {
     constructor(config) { got.config = config; got.pc = this; this.iceGatheringState = 'complete'; this.connectionState = 'new'; }
     createDataChannel(label) { got.label = label; return channel; }
+    addTransceiver(kind, init) {
+      got.transceivers.push([kind, init.direction]);
+      return { sender: { replaceTrack: async t => got.replaced.push(t) }, setCodecPreferences: c => { got.codecs = c; } };
+    }
     async createOffer() { return { type: 'offer', sdp: 'offer sdp' }; }
     async setLocalDescription(d) { this.localDescription = d; }
     async setRemoteDescription(d) { got.remote = d; }
@@ -49,11 +53,11 @@ function setup(answer) {
   };
   const on = {
     hello: h => got.hellos.push(h), state: s => got.states.push(s), error: e => got.errors.push(e),
-    fail: (key, args) => got.fails.push([key, args]), unsteady() {},
+    fail: (key, args) => got.fails.push([key, args]), unsteady() {}, track: t => got.tracks.push(t),
   };
   const receive = m => channel.onmessage({ data: JSON.stringify(m) });
   const open = () => { channel.readyState = 'open'; channel.onopen(); };
-  return { got, channel, receive, open, start: () => dial({ secret: SECRET, fetch, RTCPeerConnection: Peer, pairing, on }) };
+  return { got, channel, receive, open, start: () => dial({ secret: SECRET, fetch, RTCPeerConnection: Peer, pairing, on, codecs: () => [{ mimeType: 'audio/opus' }, { mimeType: 'audio/PCMU' }] }) };
 }
 
 const good = async offer => ({ v: 1, sdp: 'answer sdp', mac: await pairing.answerMAC(SECRET, offer.mac, 'answer sdp') });
@@ -130,6 +134,20 @@ test('a lost channel is told once', async () => {
   s.got.pc.connectionState = 'failed';
   s.got.pc.onconnectionstatechange();
   assert.deepStrictEqual(s.got.fails.map(f => f[0]), ['ui.remote.lost']);
+});
+
+test('the offer has a place for sound, G.711 only', async () => {
+  const s = setup(good);
+  const link = s.start();
+  await settle();
+  assert.deepStrictEqual(s.got.transceivers, [['audio', 'sendrecv']]);
+  assert.deepStrictEqual(s.got.codecs, [{ mimeType: 'audio/PCMU' }]);
+  s.got.pc.ontrack({ track: 'the radio' });
+  assert.deepStrictEqual(s.got.tracks, ['the radio']);
+  link.talk('the microphone');
+  link.talk(null);
+  assert.deepStrictEqual(s.got.replaced, ['the microphone', null]);
+  link.close();
 });
 
 // The phone page carries the same controls as Rigway's own.
