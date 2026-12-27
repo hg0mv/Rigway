@@ -27,6 +27,7 @@ import (
 	"github.com/hg0mv/Rigway/audio"
 	"github.com/hg0mv/Rigway/config"
 	"github.com/hg0mv/Rigway/hub"
+	"github.com/hg0mv/Rigway/mixer"
 	"github.com/hg0mv/Rigway/rig"
 	"github.com/hg0mv/Rigway/setup"
 	"github.com/hg0mv/Rigway/web"
@@ -305,6 +306,7 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 	}
 
 	var eng *audio.Engine
+	var extra []web.Option
 	if st.AudioDevice != "" {
 		var dev audio.Device
 		if st.AudioDevice == "test" {
@@ -323,11 +325,15 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 				eng = e
 				cleanup = append(cleanup, e.Close)
 				log.Printf("hang bekapcsolva: %s", st.AudioDevice)
+				// Levels only for a real card, and where PipeWire's tools exist.
+				if m := mixer.New(); m != nil && st.AudioDevice != "test" {
+					extra = append(extra, web.WithMixer(m))
+				}
 			}
 		}
 	}
 
-	current.Store(web.Handler(h, eng, wiz))
+	current.Store(web.Handler(h, eng, wiz, extra...))
 	<-rctx.Done()
 }
 

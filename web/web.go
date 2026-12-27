@@ -26,13 +26,19 @@ var modes = map[string]bool{"USB": true, "LSB": true, "CW": true, "CWR": true, "
 // Handler returns the HTTP handler for the UI and API.
 // eng may be nil when audio is disabled; st may be nil when the setup
 // wizard is not offered (tests).
-func Handler(h *hub.Hub, eng *audio.Engine, st *Setup) http.Handler {
+func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Handler {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
 	mux := http.NewServeMux()
 	if st != nil {
 		st.register(mux)
 	}
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
+
+	registerMixer(mux, o.mixer)
 
 	live := &streams{h: h, open: map[string]int{}}
 
