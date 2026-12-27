@@ -1,0 +1,307 @@
+[
+ {
+  "id": 35,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Audio/Sink",
+    "node.name": "alsa_output.usb-radio"
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       0.158676,
+       0.158676
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 62,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Audio/Source",
+    "node.name": "alsa_input.usb-radio"
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       0.125
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 70,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Audio/Sink",
+    "node.name": "alsa_output.laptop"
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       0.039584,
+       0.039584
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 170,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Stream/Input/Audio",
+    "node.name": "rigway",
+    "application.name": "rigway",
+    "application.process.id": 1000
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 86,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Stream/Output/Audio",
+    "node.name": "rigway",
+    "application.name": "rigway",
+    "application.process.id": 1000
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 102,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Stream/Output/Audio",
+    "node.name": "speech-dispatcher-dummy",
+    "application.name": "speech-dispatcher-dummy",
+    "application.process.id": 2000
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 125,
+  "type": "PipeWire:Interface:Node",
+  "info": {
+   "state": "running",
+   "props": {
+    "media.class": "Stream/Output/Audio",
+    "node.name": "Chromium",
+    "application.name": "Chromium",
+    "application.process.id": 3000
+   },
+   "params": {
+    "PropInfo": [
+     {
+      "id": "volume"
+     }
+    ],
+    "Props": [
+     {
+      "channelVolumes": [
+       1.0,
+       1.0
+      ],
+      "mute": false
+     },
+     {
+      "params": []
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 201,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 62,
+   "input-node-id": 170,
+   "state": "active"
+  }
+ },
+ {
+  "id": 202,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 86,
+   "input-node-id": 35,
+   "state": "active"
+  }
+ },
+ {
+  "id": 203,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 86,
+   "input-node-id": 35,
+   "state": "active"
+  }
+ },
+ {
+  "id": 204,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 102,
+   "input-node-id": 35,
+   "state": "init"
+  }
+ },
+ {
+  "id": 205,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 102,
+   "input-node-id": 35,
+   "state": "init"
+  }
+ },
+ {
+  "id": 206,
+  "type": "PipeWire:Interface:Link",
+  "info": {
+   "output-node-id": 125,
+   "input-node-id": 70,
+   "state": "active"
+  }
+ },
+ {
+  "id": 39,
+  "type": "PipeWire:Interface:Metadata",
+  "props": {
+   "metadata.name": "settings"
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "clock.rate",
+    "value": 48000
+   }
+  ]
+ },
+ {
+  "id": 41,
+  "type": "PipeWire:Interface:Metadata",
+  "props": {
+   "metadata.name": "default"
+  },
+  "metadata": [
+   {
+    "subject": 0,
+    "key": "default.configured.audio.sink",
+    "value": {
+     "name": "alsa_output.usb-radio"
+    }
+   },
+   {
+    "subject": 0,
+    "key": "default.audio.sink",
+    "value": {
+     "name": "alsa_output.laptop"
+    }
+   }
+  ]
+ }
+]
