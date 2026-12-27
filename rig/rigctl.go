@@ -73,6 +73,10 @@ func (c *Client) Do(cmd string) ([]string, error) {
 }
 
 func (c *Client) do(cmd string) ([]string, error) {
+	// Anything already waiting answers no question of ours.
+	if c.rd != nil && c.rd.Buffered() > 0 {
+		c.reset()
+	}
 	if err := c.connect(); err != nil {
 		return nil, err
 	}
@@ -99,11 +103,29 @@ func (c *Client) do(cmd string) ([]string, error) {
 		}
 		if first && strings.HasSuffix(strings.SplitN(line, " ", 2)[0], ":") {
 			first = false // echo line, e.g. "get_freq:" or "set_freq: 7074000"
+			// The reply to something else: the connection is out of step.
+			if want := echo(cmd); want != "" && strings.TrimSpace(line) != want {
+				c.reset()
+				return nil, fmt.Errorf("rigctld answered %q to %q", line, cmd)
+			}
 			continue
 		}
 		first = false
 		lines = append(lines, line)
 	}
+}
+
+// The long names rigctld repeats at the head of a reply.
+var longName = map[string]string{"f": "get_freq", "F": "set_freq", "m": "get_mode", "M": "set_mode",
+	"t": "get_ptt", "T": "set_ptt", "l": "get_level"}
+
+// echo is the first line of the reply to cmd, or "" if not known.
+func echo(cmd string) string {
+	short, args, _ := strings.Cut(cmd, " ")
+	if longName[short] == "" {
+		return ""
+	}
+	return strings.TrimSpace(longName[short] + ": " + args)
 }
 
 // value strips a "Key: " prefix if present.
