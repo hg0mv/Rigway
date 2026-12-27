@@ -1,0 +1,8 @@
+{
+  "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "station": "Y_CY486c1tIF7EYhMQ5EdQ",
+  "offer": "v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\na=fingerprint:sha-256 AB:CD\r\n",
+  "offerMAC": "Ei93bjam53lxW6S9DWl3ZYCLNGS7T6TcQ02FYOChVoM",
+  "answer": "v=0\r\no=- 2 2 IN IP4 0.0.0.0\r\na=fingerprint:sha-256 EF:01\r\n",
+  "answerMAC": "kkR4W1Plh7P-_oRtEYxiSmTdFqmPmxcKeDoVXwG4r50"
+}
