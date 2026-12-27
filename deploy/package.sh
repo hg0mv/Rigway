@@ -9,6 +9,17 @@ cd "$(dirname "$0")/.."
 HAMLIB=4.6.5
 HAMLIB_SHA256=2a7bfae280ec8aef1d42558b73eaef7f5f0d1dfa9fd8463c15adde5fdec63851
 HAMLIB_URL=https://github.com/Hamlib/Hamlib/releases/download/$HAMLIB
+HAMLIB_SRC_SHA256=90d6f1dba59417c00f8f4545131c7efd31930cd0e178598980a8210425e3852e
+# The libusb DLL in the Hamlib archive is this version.
+LIBUSB=1.0.24
+LIBUSB_SHA256=7efd2685f7b327326dcfb85cee426d9b871fd70e22caa15bb68d595ce2a2b12a
+LIBUSB_URL=https://github.com/libusb/libusb/releases/download/v$LIBUSB
+
+# fetch <url> <sha256> <file>
+fetch() {
+	curl -fsSL -o "$3" "$1"
+	echo "$2  $3" | sha256sum -c - >/dev/null
+}
 
 target=${1:?usage: package.sh linux-amd64|linux-arm64|windows-amd64}
 exe=rigway
@@ -31,7 +42,7 @@ mkdir "$work/$name"
 
 CGO_ENABLED=1 GOOS=${target%-*} GOARCH=${target#*-} CC=$cc \
 	go build -trimpath -ldflags '-s -w' -o "$work/$name/$exe" .
-cp LICENSE deploy/INSTALL.txt "$work/$name/"
+cp LICENSE deploy/INSTALL.txt deploy/THIRD-PARTY-LICENSES.txt "$work/$name/"
 
 if [ "$target" = windows-amd64 ]; then
 	zip=${HAMLIB_ZIP:-$work/hamlib.zip}
@@ -42,8 +53,30 @@ if [ "$target" = windows-amd64 ]; then
 	cp "$from/bin/rigctld.exe" "$from"/bin/*.dll "$work/$name/"
 	mkdir "$work/$name/hamlib-licenses"
 	cp "$from/COPYING.txt" "$from/COPYING.LIB.txt" "$from/LICENSE.txt" "$work/$name/hamlib-licenses/"
-	printf '%s\n' "rigctld.exe and the DLLs beside it are Hamlib $HAMLIB, unchanged." \
-		"Source code: $HAMLIB_URL/hamlib-$HAMLIB.tar.gz" >"$work/$name/hamlib-licenses/SOURCE.txt"
+	# The sources go beside the packages in the release (GPL and LGPL).
+	fetch "$HAMLIB_URL/hamlib-$HAMLIB.tar.gz" "$HAMLIB_SRC_SHA256" "$dist/hamlib-$HAMLIB.tar.gz"
+	fetch "$LIBUSB_URL/libusb-$LIBUSB.tar.bz2" "$LIBUSB_SHA256" "$dist/libusb-$LIBUSB.tar.bz2"
+	cat >"$work/$name/hamlib-licenses/SOURCE.txt" <<END
+These files are unchanged from the official hamlib-w64-$HAMLIB.zip.
+
+rigctld.exe, libhamlib-4.dll
+    Hamlib $HAMLIB, GPL / LGPL (COPYING.txt, COPYING.LIB.txt, LICENSE.txt).
+    Source: hamlib-$HAMLIB.tar.gz on this release's page, or
+    $HAMLIB_URL/hamlib-$HAMLIB.tar.gz
+
+libusb-1.0.dll
+    libusb $LIBUSB, LGPL 2.1 or later (COPYING.LIB.txt).
+    Source: libusb-$LIBUSB.tar.bz2 on this release's page, or
+    $LIBUSB_URL/libusb-$LIBUSB.tar.bz2
+
+libgcc_s_seh-1.dll
+    GCC 13 runtime library, GPL 3 with the GCC Runtime Library Exception
+    (https://www.gnu.org/licenses/gcc-exception-3.1.html).
+    Source: https://ftp.gnu.org/gnu/gcc/
+
+libwinpthread-1.dll
+    mingw-w64 winpthreads, see ../THIRD-PARTY-LICENSES.txt.
+END
 	(cd "$work" && zip -qr "$dist/$name.zip" "$name")
 	echo "$dist/$name.zip"
 else

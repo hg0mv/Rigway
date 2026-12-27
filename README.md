@@ -180,4 +180,4 @@ Az integrációs tesztek a Hamlib dummy rádióval futnak (ha a `rigctld` telep�
 
 ## Licenc
 
-GPL-3.0, lásd [LICENSE](LICENSE).
+GPL-3.0, lásd [LICENSE](LICENSE). A kiadott programokba épített könyvtárak licencei: [deploy/THIRD-PARTY-LICENSES.txt](deploy/THIRD-PARTY-LICENSES.txt); a windowsos csomag Hamlibjéé a csomag `hamlib-licenses` mappájában.

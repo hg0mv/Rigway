@@ -37,7 +37,7 @@ jobs:
           for target in linux-amd64 linux-arm64 windows-amd64; do
             deploy/package.sh "$target"
           done
-          cd "$DIST" && sha256sum rigway-* > SHA256SUMS
+          cd "$DIST" && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .
       - uses: actions/upload-artifact@v7
         with:
           name: packages
