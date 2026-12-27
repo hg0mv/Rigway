@@ -12,10 +12,10 @@
 
 ## Global Constraints
 
-- Default signalling server `https://rigway.hg0mv.hu`, STUN `stun:stun.l.google.com:19302`; both and an optional TURN server (url, user, password) are settings.
+- Default signalling server `https://hg0mv.hu/rigway` (a folder: the page uses relative paths only and works under any path), STUN `stun:stun.l.google.com:19302`; both and an optional TURN server (url, user, password) are settings.
 - Minimum Go rises to 1.24 (current Pion releases need it). go.mod, README, guide and CI say so.
 - Remote access is off until the user turns it on. Settings and passwords are not reachable remotely.
-- The pairing secret (32 random bytes, base64url) never reaches the signalling server; in the link it follows `#`. It is stored in `remote.json` (mode 0600) next to the settings file.
+- The pairing secret (32 random bytes, base64url) never reaches the signalling server; in the link it follows `#`. The page shares its origin with the rest of the domain, so its `localStorage` key is `rigway.secret`. It is stored in `remote.json` (mode 0600) next to the settings file.
 - `key = HMAC-SHA256(secret, "rigway-signal-v1")`; `station = base64url(HMAC-SHA256(secret, "rigway-station-v1")[:16])`.
 - Offer `{v:1, sdp, mac}`, `mac = HMAC(key, "offer\n1\n"+sdp)`; answer `{v:1, sdp, mac}`, `mac = HMAC(key, "answer\n1\n"+offer.mac+"\n"+sdp)`; base64url. An offer with a bad MAC gets no answer and creates no connection; a page given a bad answer MAC closes.
 - Polling every 5 s; messages at most 16 KiB, kept 60 s; at most 3 remote sessions.
@@ -74,7 +74,7 @@
 
 **Interfaces:** Produces local-only `GET /api/remote` (`{enabled, link, server, stun, turn, turnUser, sessions, error}`), `POST /api/remote` (settings; `newSecret:true` revokes), `GET /api/remote/qr.png`.
 
-- [ ] Failing tests: another machine gets 403 even with the password; enabling creates the secret and a link `<server>/#<secret>`; revoking changes it.
+- [ ] Failing tests: another machine gets 403 even with the password; enabling creates the secret and a link `<server>/#<secret>` (one slash, whether or not the setting ends in one); revoking changes it.
 - [ ] Implement with a "Phone access (internet)" section: switch, QR code, link, new pairing, advanced fields. Tests PASS. Commit.
 
 ### Task 6: The phone page
@@ -96,6 +96,6 @@
 
 ## Needs the owner
 
-- Create `rigway.hg0mv.hu` on the hosting with PHP 8 and a certificate, then upload `dist/site/`.
+- Check that PHP 8 is on for `hg0mv.hu`, then upload `dist/site/` into its `rigway` folder.
 - Acceptance: phone on mobile data, Wi-Fi off; tune and key; airplane mode while transmitting.
 - Merging, tagging and publishing are asked for separately.
