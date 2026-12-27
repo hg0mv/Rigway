@@ -49,6 +49,8 @@ Más rendszeren: `go build -o rigway .` (Windowson MinGW-w64-gyel, macOS-en az X
 
 ## Frissítés és eltávolítás
 
+A Rigway szólni tud, ha új verzió jelent meg: a gépen, amelyen fut, nyisd meg a **Beállítás → Új verziók** részt, és pipáld be a **Szóljon, ha van új verzió** mezőt. Alapból ki van kapcsolva. Bekapcsolva induláskor és naponta egyszer megkérdezi a GitHubot, amely látja az IP-címedet; semmit nem tölt le és nem telepít, csak a kiadásra mutató linket adja.
+
 Frissítéskor csomagold ki az új csomagot, és azt használd a régi helyett. A beállítások a `~/.config/rigway` (Windowson `%AppData%\rigway`) mappában maradnak. Eltávolításhoz töröld a program mappáját és a beállítások mappáját.
 
 Tovább: [a rádió bekötése](connecting.md).

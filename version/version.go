@@ -4,7 +4,7 @@ package version
 import "runtime/debug"
 
 // Number is the release; change it when making one.
-const Number = "0.3.1"
+const Number = "0.4.0"
 
 // String is the release with the commit it was built from, as far as the Go
 // tool recorded one: "0.1.0 (bbca969)", with "-dirty" for uncommitted changes.

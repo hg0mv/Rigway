@@ -64,6 +64,7 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 
 ## Később
 
+- [x] Jelzés új verzióról (terv: `superpowers/specs/2026-12-27-frissites-jelzes-design.md`)
 - Osztott üzem (B VFO) a Flrig- és TCI-kapun
 - Hang a TCI-n
 - További rádiótípusok kipróbálása

@@ -329,3 +329,23 @@ func TestRemoteSettingsAreLocalOnly(t *testing.T) {
 		}
 	}
 }
+
+// Asking GitHub tells it this machine's address: only here is that decided.
+func TestOnlyThisMachineChangesTheUpdateCheck(t *testing.T) {
+	g := newGuard(t, password)
+	h := g.Wrap(ok)
+	token := session(t, g.Store, time.Now())
+	read := remote("GET", "/api/update")
+	read.cookie = token
+	if w := serve(h, read); w.Code != 200 {
+		t.Errorf("a logged in machine cannot see the notice: %d", w.Code)
+	}
+	change := remote("POST", "/api/update")
+	change.cookie, change.body = token, `{"enabled":true}`
+	if w := serve(h, change); w.Code != 403 || !strings.Contains(w.Body.String(), "update.local_only") {
+		t.Errorf("from elsewhere: %d %s", w.Code, w.Body)
+	}
+	if w := serve(h, local("POST", "/api/update")); w.Code != 200 {
+		t.Errorf("from this machine: %d", w.Code)
+	}
+}
