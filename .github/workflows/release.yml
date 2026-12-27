@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
     # Try the packages without making a release.
-    branches: [csomagok, 'release-test/**']
+    branches: ['release-test/**']
 
 permissions:
   contents: read

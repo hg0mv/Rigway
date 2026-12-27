@@ -3,7 +3,7 @@ name: tests
 on:
   push:
     # These branches try the release, which runs the tests itself.
-    branches-ignore: [csomagok, 'release-test/**']
+    branches-ignore: ['release-test/**']
   pull_request:
   workflow_call:
 
