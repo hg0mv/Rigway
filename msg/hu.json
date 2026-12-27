@@ -45,7 +45,7 @@
   "state.retrying": "a rádió nem indult, újrapróbálom: {cause}",
   "remote.server_unreachable": "a jelző szerver nem érhető el: {cause}",
   "remote.local_only": "a telefonos elérés csak a Rigwayt futtató gépen állítható be",
-  "remote.bad_settings": "ellenőrizd a címeket: a szerver https, a STUN stun:, a relé turn: kezdetű",
+  "remote.bad_settings": "ellenőrizd a címeket: a szerver https, a STUN stun:, a relé turn: kezdetű, és felhasználó meg jelszó kell hozzá",
   "ui.phone.title": "Telefonos elérés az interneten át",
   "ui.phone.intro": "A párosított telefon bármelyik hálózatról eléri a Rigwayt, telepítés nélkül. Aki az alábbi linket megnyitja, adhat a rádióddal: kezeld úgy, mint egy kulcsot. Hang egyelőre nem megy át.",
   "ui.phone.enable": "Telefonos elérés engedélyezése",

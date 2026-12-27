@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pion/webrtc/v4"
@@ -23,7 +24,10 @@ const connectWithin = 30 * time.Second
 type session struct {
 	a     *Agent
 	pc    *webrtc.PeerConnection
-	owner string // its name at the PTT arbiter
+	owner string      // its name at the PTT arbiter
+	born  int64       // the order of arrival
+	taken atomic.Bool // its channel has appeared
+	up    atomic.Bool // and opened
 	quit  chan struct{}
 	once  sync.Once
 
@@ -50,19 +54,22 @@ func (a *Agent) accept(ctx context.Context, s Settings, offer string) (string, e
 	if err != nil {
 		return "", err
 	}
-	c := &session{a: a, pc: pc, quit: make(chan struct{}), owner: fmt.Sprintf("remote:%d", a.seq.Add(1))}
+	n := a.seq.Add(1)
+	c := &session{a: a, pc: pc, quit: make(chan struct{}), born: n, owner: fmt.Sprintf("remote:%d", n)}
 	a.mu.Lock()
 	a.sessions[c] = struct{}{}
 	a.mu.Unlock()
 
 	opened := make(chan struct{})
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
-		if dc.Label() != "ctl" {
+		// One channel to a phone; anything further is not listened to.
+		if dc.Label() != "ctl" || !c.taken.CompareAndSwap(false, true) {
 			return
 		}
 		var once sync.Once
 		dc.OnOpen(func() {
 			once.Do(func() {
+				c.up.Store(true)
 				close(opened)
 				log.Printf("%s: phone connected", c.owner)
 				go c.report(dc)
@@ -116,6 +123,29 @@ func answerTo(ctx context.Context, pc *webrtc.PeerConnection, offer string) (str
 		return "", ctx.Err()
 	}
 	return pc.LocalDescription().SDP, nil
+}
+
+// makeRoom says whether another phone may be answered. When all places are
+// taken, the oldest attempt that never got through gives up its own: a
+// reloaded page leaves such behind.
+func (a *Agent) makeRoom() bool {
+	a.mu.Lock()
+	n := len(a.sessions)
+	var stale *session
+	for c := range a.sessions {
+		if !c.up.Load() && (stale == nil || c.born < stale.born) {
+			stale = c
+		}
+	}
+	a.mu.Unlock()
+	if n < maxSessions {
+		return true
+	}
+	if stale == nil {
+		return false
+	}
+	stale.close()
+	return true
 }
 
 // radio gives the hub of the moment. When the setup has changed, the PTT on

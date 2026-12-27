@@ -90,6 +90,6 @@ There is no relay, so **from some networks no connection can be made** (often mo
 
 ### Your own server
 
-Download `rigway-<version>-phone-page.zip` from the release page (or run `sh deploy/site.sh`) and upload its contents into a folder of a web hosting with PHP 8 and HTTPS, including the `.htaccess` file. PHP must be able to create the `data` folder there. Then give that folder's address under **Servers → Signalling server**. Change the operator named in `privacy.html` to yourself.
+Download `rigway-<version>-phone-page.zip` from the release page (or run `sh deploy/site.sh`) and upload its contents into a folder of a web hosting with PHP 8 and HTTPS, including the `.htaccess` file. PHP must be able to create the `data` folder there. Then give that folder's address under **Servers → Signalling server**. Change the operator named in `privacy.html` to yourself. Best give the page a domain or subdomain of its own: the phone keeps the pairing secret for the whole domain, so other pages there could read it.
 
 Problems? See [troubleshooting](troubleshooting.md).

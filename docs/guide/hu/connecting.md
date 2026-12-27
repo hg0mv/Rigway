@@ -90,6 +90,6 @@ Relé nincs, ezért **egyes hálózatokról nem jön létre a kapcsolat** (gyakr
 
 ### Saját szerver
 
-Töltsd le a kiadás oldaláról a `rigway-<verzió>-phone-page.zip` fájlt (vagy futtasd a `sh deploy/site.sh` parancsot), és töltsd fel a tartalmát egy PHP 8-as, HTTPS-es webtárhely egyik mappájába, a `.htaccess` fájllal együtt. A PHP-nak létre kell tudnia hozni ott a `data` mappát. Utána add meg a mappa címét a **Szerverek → Jelző szerver** mezőben. A `privacy.html` fájlban írd át az üzemeltetőt magadra.
+Töltsd le a kiadás oldaláról a `rigway-<verzió>-phone-page.zip` fájlt (vagy futtasd a `sh deploy/site.sh` parancsot), és töltsd fel a tartalmát egy PHP 8-as, HTTPS-es webtárhely egyik mappájába, a `.htaccess` fájllal együtt. A PHP-nak létre kell tudnia hozni ott a `data` mappát. Utána add meg a mappa címét a **Szerverek → Jelző szerver** mezőben. A `privacy.html` fájlban írd át az üzemeltetőt magadra. A legjobb, ha az oldal saját domaint vagy aldomaint kap: a telefon a párosítási titkot az egész domainhez köti, így az ott futó más oldalak is elolvashatnák.
 
 Elakadtál? Nézd meg a [hibakeresést](troubleshooting.md).

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/pion/stun/v4"
 	qrcode "github.com/skip2/go-qrcode"
 
 	"github.com/hg0mv/Rigway/msg"
@@ -106,8 +107,10 @@ func RemoteSettings(path string, phones Phones) http.Handler {
 		case req.TURNPass != "":
 			s.TURNPass = req.TURNPass
 		}
-		if !validServer(s.Server) || !strings.HasPrefix(s.STUN, "stun:") ||
-			(s.TURN != "" && !strings.HasPrefix(s.TURN, "turn:") && !strings.HasPrefix(s.TURN, "turns:")) {
+		// What the WebRTC library would refuse later, with only a log line to
+		// show for it, is refused here.
+		if !validServer(s.Server) || !validICE(s.STUN, "stun:") ||
+			(s.TURN != "" && (!validICE(s.TURN, "turn:", "turns:") || s.TURNUser == "" || s.TURNPass == "")) {
 			msg.Write(w, http.StatusBadRequest, msg.New("remote.bad_settings"))
 			return
 		}
@@ -131,6 +134,17 @@ func pairingLink(s remote.Settings) string {
 		return ""
 	}
 	return strings.TrimRight(s.Server, "/") + "/#" + s.Secret
+}
+
+// validICE: a STUN or TURN address of one of the given kinds.
+func validICE(address string, schemes ...string) bool {
+	for _, scheme := range schemes {
+		if strings.HasPrefix(address, scheme) {
+			_, err := stun.ParseURI(address)
+			return err == nil
+		}
+	}
+	return false
 }
 
 // validServer: the phone page needs HTTPS; plain HTTP only for trying it on

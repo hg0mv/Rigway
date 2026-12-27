@@ -80,6 +80,9 @@ func TestRemoteSettings(t *testing.T) {
 		`{"enabled":true,"server":"https://x/#y"}`,
 		`{"enabled":true,"stun":"http://x"}`,
 		`{"enabled":true,"turn":"x:1"}`,
+		`{"enabled":true,"turn":"turn:t:2"}`,
+		`{"enabled":true,"turn":"turn:t:2","turnUser":"u"}`,
+		`{"enabled":true,"stun":"stun:"}`,
 		`nonsense`,
 	} {
 		if code, _ := post(bad); code != http.StatusBadRequest {

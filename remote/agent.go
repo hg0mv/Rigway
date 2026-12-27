@@ -176,8 +176,8 @@ func (a *Agent) poll(ctx context.Context, s Settings) error {
 		log.Printf("remote access: an offer without the pairing secret, ignored")
 		return nil
 	}
-	if n, _ := a.Status(); n >= maxSessions {
-		log.Printf("remote access: %d phones are connected already, offer ignored", n)
+	if !a.makeRoom() {
+		log.Printf("remote access: %d phones are connected already, offer ignored", maxSessions)
 		return nil
 	}
 	answer, err := a.accept(ctx, s, o.SDP)

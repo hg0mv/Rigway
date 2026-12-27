@@ -45,7 +45,7 @@
   "state.retrying": "the radio did not start, retrying: {cause}",
   "remote.server_unreachable": "the signalling server cannot be reached: {cause}",
   "remote.local_only": "phone access can only be set up on the machine running Rigway",
-  "remote.bad_settings": "check the addresses: the server is https, STUN starts with stun:, a relay with turn:",
+  "remote.bad_settings": "check the addresses: the server is https, STUN starts with stun:, a relay with turn: and needs a user and a password",
   "ui.phone.title": "Phone access over the internet",
   "ui.phone.intro": "A paired phone reaches Rigway from any network, without installing anything. Whoever opens the link below can transmit with your radio: treat it like a key. Sound does not go over this yet.",
   "ui.phone.enable": "Allow phone access",

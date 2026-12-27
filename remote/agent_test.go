@@ -352,3 +352,83 @@ func TestServerTroubleIsReportedAndSurvived(t *testing.T) {
 		t.Fatal("did not recover")
 	}
 }
+
+// A paired phone that misbehaves must not take Rigway down, perhaps while the
+// radio is transmitting.
+func TestASecondChannelChangesNothing(t *testing.T) {
+	_, cur, s := station(t)
+	p := dial(t, s, s.Secret)
+	p.await(t, "hello", func(m map[string]any) bool { return m["t"] == "hello" })
+	second, err := p.pc.CreateDataChannel("ctl", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.OnOpen(func() { _ = second.SendText(`{"t":"freq","hz":3573000}`) })
+	p.send(t, `{"t":"ptt","on":true}`)
+	h := cur.Load()
+	if !owner(h, true, 2*time.Second) {
+		t.Fatal("not keyed")
+	}
+	time.Sleep(500 * time.Millisecond)
+	if f := h.Snapshot().Freq; f == 3573000 {
+		t.Error("the second channel was obeyed")
+	}
+}
+
+// Reloading the page leaves attempts behind that never open; they must not
+// keep the phone itself out.
+func TestAbandonedAttemptsMakeRoom(t *testing.T) {
+	a, _, s := station(t)
+	for range maxSessions {
+		abandon(t, s)
+	}
+	if n, _ := a.Status(); n != maxSessions {
+		t.Fatalf("%d attempts waiting", n)
+	}
+	p := dial(t, s, s.Secret)
+	if p == nil {
+		t.Fatal("no answer while abandoned attempts wait")
+	}
+	p.await(t, "hello", func(m map[string]any) bool { return m["t"] == "hello" })
+}
+
+// abandon offers like a phone and leaves before using the answer.
+func abandon(t *testing.T, s Settings) {
+	t.Helper()
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	if _, err := pc.CreateDataChannel("ctl", nil); err != nil {
+		t.Fatal(err)
+	}
+	offer, err := pc.CreateOffer(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(signal{V: 1, SDP: offer.SDP, MAC: OfferMAC(s.Secret, offer.SDP)})
+	url := s.Server + "/api.php?station=" + Station(s.Secret)
+	resp, err := http.Post(url+"&a=offer", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var posted struct{ SID string }
+	err = json.NewDecoder(resp.Body).Decode(&posted)
+	resp.Body.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
+		resp, err := http.Get(url + "&a=answer&sid=" + posted.SID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if bytes.Contains(raw, []byte(`"answer"`)) {
+			return
+		}
+	}
+	t.Fatal("the abandoned offer got no answer")
+}
