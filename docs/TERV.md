@@ -15,7 +15,7 @@ Yaesu FT-891-en ki van próbálva a CAT, a PTT, a védelem, valamint a vételi �
 
 ## 1. Lezárás: ami megvan, legyen kipróbálva
 
-- [ ] Az adáshang ellenőrzése monitorvevőn vagy WebSDR-en
+- [x] Az adáshang ellenőrzése monitorvevőn vagy WebSDR-en
 - [x] Flrig-kapu kipróbálása fldigivel
 - [x] TCI-kapu kipróbálása JTDX-szel vagy más TCI-klienssel
 - [x] WSJT-X-próba a CAT-kapun, FT8-adással
