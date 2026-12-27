@@ -70,6 +70,11 @@ func (g *CATGateway) handle(client net.Conn) {
 	rd := bufio.NewReader(client)
 	for {
 		line, err := rd.ReadString('\n')
+		if looksLikeHTTP(line) {
+			// A web page can POST to this port and hide commands in the body.
+			log.Printf("%s: HTTP-kérés a CAT-kapun, bontás", id)
+			break
+		}
 		if line != "" {
 			if on, ok := parsePTT(line); ok {
 				reply := g.ptt(id, on)
@@ -107,6 +112,17 @@ func (g *CATGateway) ptt(id string, on bool) int {
 		log.Printf("%s PTT hiba: %v", id, err)
 		return -1
 	}
+}
+
+// looksLikeHTTP reports whether line is the request line of an HTTP request.
+// No rigctld command starts with an HTTP method.
+func looksLikeHTTP(line string) bool {
+	method, _, ok := strings.Cut(line, " ")
+	switch method {
+	case "GET", "POST", "PUT", "HEAD", "OPTIONS", "DELETE", "PATCH", "CONNECT", "TRACE":
+		return ok
+	}
+	return false
 }
 
 // parsePTT recognises rigctld set_ptt commands: "T 1", "\set_ptt 0",

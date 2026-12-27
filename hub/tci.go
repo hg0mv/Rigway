@@ -39,7 +39,10 @@ func (g *TCIGateway) Serve(ln net.Listener) error {
 }
 
 func (g *TCIGateway) serveWS(w http.ResponseWriter, r *http.Request) {
-	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+	if fromBrowser(w, r) {
+		return
+	}
+	c, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return
 	}

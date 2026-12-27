@@ -62,6 +62,18 @@ func (g *FlrigGateway) Serve(ln net.Listener) error {
 	return srv.Serve(ln)
 }
 
+// fromBrowser refuses requests that carry an Origin header. Flrig and TCI
+// clients do not send one; a web page trying to reach the radio does.
+func fromBrowser(w http.ResponseWriter, r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return false
+	}
+	log.Printf("%s: weboldalról jövő kérés elutasítva (Origin: %q)", r.RemoteAddr, origin)
+	http.Error(w, "Origin not allowed", http.StatusForbidden)
+	return true
+}
+
 // watch unkeys a flrig client that holds the PTT but stopped talking.
 func (g *FlrigGateway) watch(done <-chan struct{}) {
 	t := time.NewTicker(time.Second)
@@ -87,6 +99,9 @@ func (g *FlrigGateway) watch(done <-chan struct{}) {
 }
 
 func (g *FlrigGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if fromBrowser(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		http.Error(w, "flrig XML-RPC: POST kell", http.StatusMethodNotAllowed)
 		return
