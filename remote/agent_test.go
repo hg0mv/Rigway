@@ -187,14 +187,16 @@ func (p *phone) send(t *testing.T, v string) {
 func (p *phone) await(t *testing.T, what string, ok func(map[string]any) bool) map[string]any {
 	t.Helper()
 	end := time.After(5 * time.Second)
+	var last []map[string]any // what did come, if the awaited one does not
 	for {
 		select {
 		case m := <-p.msgs:
 			if ok(m) {
 				return m
 			}
+			last = append(last[max(0, len(last)-3):], m)
 		case <-end:
-			t.Fatalf("no %s", what)
+			t.Fatalf("no %s; the last messages: %v", what, last)
 			return nil
 		}
 	}
