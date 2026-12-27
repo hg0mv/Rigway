@@ -7,7 +7,7 @@ set -eu
 folder=$(cd "${1:?folder}" && pwd)
 version=${2:?version}
 exe=$folder/rigway
-[ -f "$exe.exe" ] && exe=$exe.exe
+if [ -f "$folder/rigway.exe" ]; then exe=$folder/rigway.exe; fi
 
 said=$("$exe" -version | tr -d '\r')
 case $said in

@@ -1,0 +1,116 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+    # Try the packages without making a release.
+    branches: [csomagok, 'release-test/**']
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: tests
+    # An older system, so that the programs run on older glibc too.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^const Number = "\(.*\)"$/\1/p' version/version.go)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME, version $version"; exit 1; }
+      - name: Cross compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu libc6-dev-arm64-cross gcc-mingw-w64-x86-64
+      - name: Packages
+        run: |
+          export DIST="$RUNNER_TEMP/dist" # outside the checkout, which stays clean
+          for target in linux-amd64 linux-arm64 windows-amd64; do
+            deploy/package.sh "$target"
+          done
+          cd "$DIST" && sha256sum rigway-* > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+
+  try-linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libhamlib-utils
+          version=$(sed -n 's/^const Number = "\(.*\)"$/\1/p' version/version.go)
+          (cd dist && sha256sum -c SHA256SUMS)
+          tar -C dist -xzf "dist/rigway-$version-linux-amd64.tar.gz"
+          sh deploy/smoke.sh "dist/rigway-$version-linux-amd64" "$version"
+
+  try-raspberry-pi:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: On Debian bookworm for ARM64, emulated
+        run: |
+          version=$(sed -n 's/^const Number = "\(.*\)"$/\1/p' version/version.go)
+          docker run --rm --platform linux/arm64 -v "$PWD:/w" -w /w -e V="$version" debian:bookworm sh -ec '
+            apt-get update -q
+            apt-get install -y -q libhamlib-utils curl >/dev/null
+            tar -C /tmp -xzf "dist/rigway-$V-linux-arm64.tar.gz"
+            sh deploy/smoke.sh "/tmp/rigway-$V-linux-arm64" "$V"'
+
+  try-windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: With the bundled Hamlib only
+        shell: bash
+        run: |
+          version=$(sed -n 's/^const Number = "\(.*\)"$/\1/p' version/version.go | tr -d '\r')
+          unzip -q "dist/rigway-$version-windows-amd64.zip" -d dist
+          ! command -v rigctld
+          sh deploy/smoke.sh "dist/rigway-$version-windows-amd64" "$version"
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [try-linux, try-raspberry-pi, try-windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Draft release, published by hand
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "Rigway ${GITHUB_REF_NAME#v}"
