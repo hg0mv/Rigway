@@ -4,6 +4,7 @@
 
 ## Ami kész
 
+- Jelszavas távoli elérés, csak helyben figyelő kapuk, weboldalak elleni védelem
 - CAT-kapu (rigctld-kompatibilis), közös PTT-döntőbíróval és adási időkorláttal
 - Böngészős VFO
 - Böngészős vételi és adási hang, vízesés, HTTPS
@@ -25,8 +26,8 @@ Yaesu FT-891-en ki van próbálva a CAT, a PTT, a védelem, valamint a vételi �
 
 A nyilvános kiadás és az internetes elérés előfeltétele.
 
-- [ ] Jelszavas belépés a webes felületen (vezérlés, hang, varázsló)
-- [ ] A CAT-, Flrig- és TCI-kapu alapból csak a helyi gépről legyen elérhető, kapcsolóval megnyitható
+- [x] Jelszavas belépés a webes felületen (vezérlés, hang, varázsló)
+- [x] A CAT-, Flrig- és TCI-kapu alapból csak a helyi gépről legyen elérhető, kapcsolóval megnyitható
 
 **Kész, ha:** jelszó nélkül sem a rádió, sem a beállítás nem érhető el a hálózatról.
 
