@@ -44,6 +44,7 @@
   "state.start_failed": "a rádió nem indult: {cause}",
   "state.retrying": "a rádió nem indult, újrapróbálom: {cause}",
   "remote.server_unreachable": "a jelző szerver nem érhető el: {cause}",
+  "update.failed": "nem sikerült megnézni, van-e új verzió: {cause}",
   "remote.local_only": "a telefonos elérés csak a Rigwayt futtató gépen állítható be",
   "remote.bad_settings": "ellenőrizd a címeket: a szerver https, a STUN stun:, a relé turn: kezdetű, és felhasználó meg jelszó kell hozzá",
   "ui.phone.title": "Telefonos elérés az interneten át",

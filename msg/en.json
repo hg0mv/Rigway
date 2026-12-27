@@ -44,6 +44,7 @@
   "state.start_failed": "the radio did not start: {cause}",
   "state.retrying": "the radio did not start, retrying: {cause}",
   "remote.server_unreachable": "the signalling server cannot be reached: {cause}",
+  "update.failed": "cannot check for a new version: {cause}",
   "remote.local_only": "phone access can only be set up on the machine running Rigway",
   "remote.bad_settings": "check the addresses: the server is https, STUN starts with stun:, a relay with turn: and needs a user and a password",
   "ui.phone.title": "Phone access over the internet",
