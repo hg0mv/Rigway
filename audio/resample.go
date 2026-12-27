@@ -2,11 +2,13 @@ package audio
 
 import "math"
 
-// lowpass is a Blackman-windowed sinc FIR at DeviceRate with its cutoff
-// a little below Rate/2, used both for decimation and interpolation.
-var lowpass = func() []float64 {
-	const taps = 97
-	const cutoff = 5000.0 / DeviceRate
+// lowpass is used both for decimation and interpolation between DeviceRate
+// and Rate; its cutoff is a little below Rate/2.
+var lowpass = windowedSinc(97, 5000.0/DeviceRate)
+
+// windowedSinc is a Blackman-windowed sinc FIR with unity gain at DC; cutoff
+// is a fraction of the rate the filter runs at.
+func windowedSinc(taps int, cutoff float64) []float64 {
 	h := make([]float64, taps)
 	var sum float64
 	for i := range h {
@@ -17,15 +19,15 @@ var lowpass = func() []float64 {
 		} else {
 			sinc = math.Sin(2*math.Pi*cutoff*n) / (math.Pi * n)
 		}
-		w := 0.42 - 0.5*math.Cos(2*math.Pi*float64(i)/(taps-1)) + 0.08*math.Cos(4*math.Pi*float64(i)/(taps-1))
+		w := 0.42 - 0.5*math.Cos(2*math.Pi*float64(i)/float64(taps-1)) + 0.08*math.Cos(4*math.Pi*float64(i)/float64(taps-1))
 		h[i] = sinc * w
 		sum += h[i]
 	}
 	for i := range h {
-		h[i] /= sum // unity gain at DC
+		h[i] /= sum
 	}
 	return h
-}()
+}
 
 func clamp16(v float64) int16 {
 	if v > 32767 {
