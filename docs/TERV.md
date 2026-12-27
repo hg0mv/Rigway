@@ -33,7 +33,7 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 
 ## 3. Napi használat
 
-- [ ] Telepítés szolgáltatásként, próba újraindítás után
+- Telepítés szolgáltatásként: elvetve (a Rigway kézzel indul)
 - [ ] Hangszintek (vétel, adás) kijelzése és állítása a felületen
 - [ ] Figyelmeztetés, ha a rádió hangkártyája a rendszer alapértelmezett kimenete (a rendszerhangok adásba mehetnek)
 - [ ] Az első indításkor tapasztalt `rigctld nem válaszol` hiba kivizsgálása; automatikus újrapróbálkozás

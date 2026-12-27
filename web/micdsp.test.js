@@ -1,7 +1,7 @@
 // Run with: node --test web/*.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { MicHighpass, micBlock } = require('./static/micdsp.js');
+const { MicHighpass, micBlock, peakDb } = require('./static/micdsp.js');
 
 const RATE = 48000;
 const db = v => 20 * Math.log10(v + 1e-12);
@@ -35,4 +35,10 @@ test('limits instead of wrapping around, and says so', () => {
   const r = micBlock(Float32Array.of(0.5, -0.5), 20);
   assert.deepStrictEqual(Array.from(r.pcm), [32767, -32767]);
   assert.strictEqual(r.clipped, true);
+});
+
+test('reports the peak of received samples', () => {
+  assert.ok(Math.abs(peakDb(Int16Array.of(0, -32768))) < 0.01);
+  assert.ok(Math.abs(peakDb(Int16Array.of(16384, -100)) + 6.02) < 0.01);
+  assert.ok(peakDb(new Int16Array(240)) <= -120);
 });

@@ -89,6 +89,7 @@
 
   <section class="panel" id="audiopanel">
     <div class="label">Hang és vízesés</div>
+    <div id="warnings" role="alert" style="color:var(--tx); font-size:13px; margin-bottom:8px" hidden></div>
     <div class="row">
       <button id="audiobtn">Hang bekapcsolása</button>
       <label class="check">Hangerő <input id="vol" type="range" min="0" max="2" step="0.05" value="1"></label>
@@ -99,6 +100,12 @@
     </div>
     <div class="meter" style="margin-top:8px"><div id="micmeter"></div></div>
     <p class="note" id="miclevel">Mikrofonszint: kapcsold be a mikrofont.</p>
+    <div class="meter" style="margin-top:8px"><div id="rxmeter"></div></div>
+    <p class="note" id="rxlevel">Vételi jel: kapcsold be a hangot.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="check" id="capturerow" hidden>Vételi szint <input id="capture" type="range" min="0" max="100" step="1"> <span id="captureval"></span></label>
+      <label class="check" id="playbackrow" hidden>Adási szint <input id="playback" type="range" min="0" max="100" step="1"> <span id="playbackval"></span></label>
+    </div>
     <canvas id="wf" width="512" height="180" style="margin-top:10px"></canvas>
     <div class="wfscale" id="wfscale"></div>
     <p class="note" id="audionote"></p>
@@ -274,6 +281,7 @@ async function startAudio() {
     const s = new Int16Array(e.data), f = new Float32Array(s.length);
     for (let i = 0; i < s.length; i++) f[i] = s[i] / 32768;
     player.port.postMessage(f, [f.buffer]);
+    showRxLevel(peakDb(s));
     window.rigwayStats.rxFrames++;
   };
   aws.onclose = () => { if (ac) { msg('A hangkapcsolat megszakadt'); stopAudio(); } };
@@ -286,6 +294,8 @@ function stopAudio() {
   if (aws) { aws.onclose = null; aws.close(); aws = null; }
   if (a) a.close();
   stopMic(); $('#mic').checked = false;
+  rxPeak = -90; $('#rxmeter').style.width = '0';
+  $('#rxlevel').textContent = 'Vételi jel: kapcsold be a hangot.';
   $('#audiobtn').textContent = 'Hang bekapcsolása';
 }
 
@@ -314,6 +324,44 @@ function stopMic() {
   micPeak = -90; $('#micmeter').style.width = '0';
   $('#miclevel').textContent = 'Mikrofonszint: kapcsold be a mikrofont.';
 }
+
+let rxPeak = -90, rxClippedAt = 0;
+function showRxLevel(db) {
+  rxPeak = Math.max(db, rxPeak - 0.4);
+  if (db > -1) rxClippedAt = Date.now();
+  $('#rxmeter').style.width = Math.max(0, Math.min(100, (rxPeak + 60) / 60 * 100)) + '%';
+  $('#rxlevel').textContent = `Vételi jel: ${Math.round(rxPeak)} dBFS` +
+    (Date.now() - rxClippedAt < 1500 ? ' – túlvezérelt, vedd lejjebb a vételi szintet' : '');
+}
+
+// The sound card's levels in the system, and what could put foreign sound
+// on air. A slider in use is not overwritten by the next poll.
+const sliders = ['capture', 'playback'].map(name => {
+  const s = { name, input: $('#' + name), held: false, touched: 0 };
+  s.show = v => { s.input.value = v; $('#' + name + 'val').textContent = v + '%'; };
+  s.input.addEventListener('pointerdown', () => { s.held = true; });
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => s.input.addEventListener(ev, () => { s.held = false; }));
+  s.input.oninput = () => { s.touched = Date.now(); s.show(s.input.value); };
+  s.input.onchange = () => { s.touched = Date.now(); post('/api/mixer', { [name]: Number(s.input.value) / 100 }); };
+  return s;
+});
+async function pollMixer() {
+  try {
+    const r = await fetch('/api/mixer');
+    if (r.ok) {
+      const m = await r.json();
+      for (const s of sliders) {
+        const v = m[s.name];
+        $('#' + s.name + 'row').hidden = v === null || v === undefined;
+        if (v !== null && v !== undefined && !s.held && Date.now() - s.touched > 2000) s.show(Math.min(100, Math.round(v * 100)));
+      }
+      $('#warnings').hidden = !(m.warnings && m.warnings.length);
+      $('#warnings').replaceChildren(...(m.warnings || []).map(t => Object.assign(document.createElement('div'), { textContent: '⚠ ' + t })));
+    }
+  } catch { /* the event stream already says the server is gone */ }
+  setTimeout(pollMixer, 5000);
+}
+pollMixer();
 
 // The peak falls back slowly so that it can be read.
 let micPeak = -90, micClippedAt = 0;

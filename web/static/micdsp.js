@@ -30,4 +30,11 @@ function micBlock(samples, gainDb) {
   return { pcm, peakDb: 20 * Math.log10(peak + 1e-6), clipped: peak > 1 };
 }
 
-if (typeof module !== 'undefined') module.exports = { MicHighpass, micBlock };
+// peakDb is the peak of 16 bit samples in dBFS.
+function peakDb(pcm) {
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
+  return 20 * Math.log10(peak / 32768 + 1e-6);
+}
+
+if (typeof module !== 'undefined') module.exports = { MicHighpass, micBlock, peakDb };
