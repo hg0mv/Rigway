@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hg0mv/Rigway/access"
+	"github.com/hg0mv/Rigway/version"
 )
 
 // setPasswordRun runs "rigway -set-password" with input on stdin.
@@ -53,5 +54,12 @@ func TestDefaultInternalPortIsNotReachableFromBrowsers(t *testing.T) {
 	p, err := internalPort(0)
 	if err != nil || !access.BrowserBlocked(p) {
 		t.Fatalf("belső port: %d, %v", p, err)
+	}
+}
+
+func TestVersionFlag(t *testing.T) {
+	out, err := exec.Command("go", "run", ".", "-version").CombinedOutput()
+	if err != nil || strings.TrimSpace(string(out)) != "Rigway "+version.String() {
+		t.Errorf("%v %q", err, out)
 	}
 }

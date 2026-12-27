@@ -31,6 +31,7 @@ import (
 	"github.com/hg0mv/Rigway/mixer"
 	"github.com/hg0mv/Rigway/rig"
 	"github.com/hg0mv/Rigway/setup"
+	"github.com/hg0mv/Rigway/version"
 	"github.com/hg0mv/Rigway/web"
 )
 
@@ -53,6 +54,7 @@ func main() {
 		cfgPath  = flag.String("config", config.DefaultPath(), "path of the settings file")
 		setPw    = flag.Bool("set-password", false, "set the password for remote access and exit (stored next to -config)")
 		o        options
+		showVer  = flag.Bool("version", false, "print the version and exit")
 		httpAddr = flag.String("http", ":8080", "web interface address")
 		httpsAdr = flag.String("https", ":8443", "HTTPS address (needed for the microphone unless opened on localhost); empty = off")
 		certDir  = flag.String("cert-dir", defaultCertDir(), "where the self-signed certificate is kept")
@@ -69,6 +71,11 @@ func main() {
 	flag.Parse()
 	o.configPath = *cfgPath
 
+	if *showVer {
+		fmt.Println("Rigway " + version.String())
+		return
+	}
+
 	if *listAud {
 		listAudio()
 		return
@@ -81,6 +88,8 @@ func main() {
 		}
 		return
 	}
+
+	log.Printf("Rigway %s", version.String())
 
 	// Flags given on the command line override the saved settings.
 	set := map[string]bool{}

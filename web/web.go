@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hg0mv/Rigway/msg"
+	"github.com/hg0mv/Rigway/version"
 	"io/fs"
 	"net/http"
 	"regexp"
@@ -47,7 +48,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 	mux.HandleFunc("GET /api/audio", audioHandler(h, eng))
 
 	mux.HandleFunc("GET /api/info", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, map[string]any{"audio": eng != nil, "audioRate": audio.Rate, "needsSetup": st != nil && st.NeedsSetup})
+		writeJSON(w, map[string]any{"audio": eng != nil, "audioRate": audio.Rate, "needsSetup": st != nil && st.NeedsSetup, "version": version.String()})
 	})
 
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {

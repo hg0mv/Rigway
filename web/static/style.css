@@ -30,6 +30,7 @@ section { padding: 14px 0; border-bottom: 1px solid var(--line); }
 section:last-of-type { border-bottom: 0; }
 .label, label.label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--quiet); }
 .note, .hint { font-size: 12px; color: var(--quiet); margin: 8px 0 0; }
+footer { padding-top: 10px; text-align: center; }
 .bad { color: var(--bad); }
 .ok { color: var(--ok); }
 

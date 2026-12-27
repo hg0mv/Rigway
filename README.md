@@ -117,10 +117,15 @@ Ugyanitt figyelmeztetés jelenik meg, ha a rádió hangkártyája a rendszer ala
 
 Ha a `rigctld` nem indul el (pl. foglalt port), a Rigway 5 másodpercenként újrapróbálja.
 
+## Verziószám
+
+A `./rigway -version`, a napló első sora és a vezérlő és beállítás oldal alja mutatja, melyik változat fut, például `0.1.0 (bbca969)`; a `-dirty` végződés nem commitolt módosítást jelent. Hibabejelentéshez ezt add meg. Kiadáskor a szám a `version/version.go`-ban írandó át.
+
 ## Kapcsolók
 
 | Kapcsoló | Alapérték | Jelentés |
 | --- | --- | --- |
+| `-version` | – | a verziószám kiírása és kilépés |
 | `-model` | – | Hamlib modellszám (1 = dummy); felülírja a mentett beállítást |
 | `-device` | – | soros eszköz (Windows: `COM3`) |
 | `-speed` | 0 | soros sebesség |

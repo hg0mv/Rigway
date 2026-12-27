@@ -67,6 +67,7 @@
       <div class="row" style="margin-top:10px"><button data-i18n="ui.setup.password_save">Save password</button><button type="button" id="pwdel" data-i18n="ui.setup.password_remove">Remove password</button><span id="pwresult" role="status"></span></div>
     </form>
   </section>
+  <footer class="note" id="version"></footer>
 </main>
 <script src="/i18n.js"></script>
 <script>
@@ -190,6 +191,7 @@ $('#pwdel').onclick = () => {
 };
 (async () => {
   initI18n();
+  getJSON('/api/info').then(i => { $('#version').textContent = 'Rigway ' + i.version; }).catch(() => {});
   loadAuth().catch(() => {});
   const s = await getJSON('/api/setup');
   station = s.station || {};

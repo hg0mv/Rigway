@@ -77,6 +77,8 @@
     </details>
     <p class="note" id="audionote"></p>
   </section>
+
+  <footer class="note" id="version"></footer>
 </main>
 <script src="/i18n.js"></script>
 <script src="/dial.js"></script>
@@ -244,6 +246,7 @@ for (let k = 0; k <= 6; k++) {
 // Asked again on every (re)connection: the server may have gained a sound
 // card since the page was opened.
 function loadInfo() { fetch('/api/info').then(r => r.json()).then(info => {
+  $('#version').textContent = 'Rigway ' + info.version;
   if (info.needsSetup) { location.href = '/setup.html'; return; }
   $('#audiobtn').disabled = false; $('#mic').disabled = false; $('#audionote').textContent = '';
   if (!info.audio) {
