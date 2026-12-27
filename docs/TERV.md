@@ -8,7 +8,7 @@
 - CAT-kapu (rigctld-kompatibilis), közös PTT-döntőbíróval és adási időkorláttal
 - Böngészős VFO
 - Böngészős vételi és adási hang, vízesés, HTTPS
-- Beállítóvarázsló, Linux-telepítő és systemd-szolgáltatás
+- Beállítóvarázsló, forrásból telepítő szkript Linuxra
 - Flrig- és TCI-kapu
 
 Yaesu FT-891-en ki van próbálva a CAT, a PTT, a védelem, valamint a vételi és adási hang.

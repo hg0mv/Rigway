@@ -16,6 +16,7 @@ Windows (64 bites):
 
 Ezután a böngészőben: http://localhost:8080 – az első indításkor a
 beállítóvarázsló fogad. Más gépről csak jelszóval: rigway -set-password
+Részletes útmutató: https://github.com/hg0mv/Rigway/blob/main/README.hu.md
 
 ENGLISH
 
@@ -32,3 +33,4 @@ Windows (64-bit):
 
 Then open http://localhost:8080 in a browser; the setup page appears on the
 first start. Other machines need a password: rigway -set-password
+Full guide: https://github.com/hg0mv/Rigway#guide
