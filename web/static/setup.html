@@ -1,103 +1,92 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rigway – beállítás</title>
+<title data-i18n="ui.setup.title">Rigway – setup</title>
+<link rel="stylesheet" href="/style.css">
 <style>
-  :root { --bg:#0f1418; --panel:#182027; --line:#2a353f; --ink:#e6edf2; --quiet:#8b9aa6; --accent:#3fa9f5; --bad:#e5484d; --ok:#46a758; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; display:grid; gap:12px; }
-  header { display:flex; justify-content:space-between; align-items:center; }
-  h1 { font-size:18px; margin:0; font-weight:600; }
-  h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
-  h2 .n { display:inline-block; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#04121c; text-align:center; line-height:22px; font-size:13px; margin-right:6px; }
-  a { color: var(--accent); }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  button, select, input { font: inherit; color:var(--ink); background:#22303a; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
-  button.primary { background: var(--accent); color:#04121c; border-color: var(--accent); font-weight:600; }
-  button:disabled { opacity:.5; }
-  input[type=search], select, input[type=text], input[type=password] { width:100%; }
-  .row { display:flex; gap:8px; align-items:center; }
-  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
-  label { font-size:12px; color:var(--quiet); display:block; margin-bottom:4px; }
-  #rigs { max-height: 240px; overflow:auto; margin-top:8px; border:1px solid var(--line); border-radius:8px; }
-  #rigs div { padding:7px 10px; cursor:pointer; border-bottom:1px solid var(--line); font-size:14px; }
-  #rigs div:hover { background:#22303a; }
-  #rigs div.sel { background: var(--accent); color:#04121c; }
-  #rigs small { color: var(--quiet); }
-  #rigs div.sel small { color:#04121c; }
-  .hint { font-size:12px; color:var(--quiet); margin:8px 0 0; }
-  #result { font-size:14px; min-height:20px; }
-  #result.ok, #pwresult.ok { color: var(--ok); } #result.bad, #pwresult.bad { color: var(--bad); }
-  #pwresult { font-size:14px; }
+  h2 .n { display: inline-block; width: 24px; color: var(--accent); }
+  select, input[type=search], input[type=text], input[type=password] { width: 100%; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  section label { display: block; margin-bottom: 4px; }
+  .port { display: flex; gap: 8px; }
+  #rigs { max-height: 240px; overflow: auto; margin-top: 8px; border: 1px solid var(--line); }
+  #rigs button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 14px; }
+  #rigs button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  #rigs small { opacity: .75; }
+  #result, #pwresult { font-size: 14px; }
+  #result { min-height: 20px; }
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Rigway – beállítás</h1><a href="/">Vissza a vezérlőhöz</a></header>
+  <header class="top"><h1>Rigway</h1><span class="label" data-i18n="ui.setup.heading">setup</span><span class="sp"></span><span class="langs"><button type="button" data-lang="hu">HU</button><button type="button" data-lang="en">EN</button></span><a href="/" data-i18n="ui.setup.back">Back to the controls</a></header>
   <p id="intro" class="hint" style="margin:0"></p>
 
-  <section class="panel">
-    <h2><span class="n">1</span>Rádió</h2>
-    <input id="rigsearch" type="search" placeholder="Keresés gyártóra vagy típusra, pl. FT-891, IC-7300, TS-590">
+  <section>
+    <h2><span class="n">1</span><span data-i18n="ui.setup.radio">Radio</span></h2>
+    <input id="rigsearch" type="search" data-i18n-placeholder="ui.setup.search" placeholder="Search by maker or model, e.g. FT-891, IC-7300, TS-590">
     <div id="rigs"></div>
-    <p class="hint" id="rigsel">Nincs kiválasztva.</p>
+    <p class="hint" id="rigsel" data-i18n="ui.setup.none_selected">Nothing selected.</p>
   </section>
 
-  <section class="panel">
-    <h2><span class="n">2</span>Csatlakozás</h2>
-    <label for="port">Soros port (CAT)</label>
-    <div class="row"><select id="port"></select><button id="refresh" title="Újrakeresés">↻</button></div>
-    <input id="portmanual" type="text" placeholder="Saját útvonal, pl. /dev/ttyUSB0 vagy COM3" style="margin-top:8px; display:none">
-    <p class="hint" id="porthint">Két portos rádióknál (pl. Yaesu FT-891/FT-991A: „Enhanced” és „Standard”) a CAT az első, Linuxon az „if00” végű.</p>
-    <div class="grid2" style="margin-top:10px">
-      <div><label for="speed">Sebesség (baud)</label><select id="speed"></select></div>
+  <section>
+    <h2><span class="n">2</span><span data-i18n="ui.setup.connection">Connection</span></h2>
+    <label for="port" data-i18n="ui.setup.port">Serial port (CAT)</label>
+    <div class="port"><select id="port"></select><button id="refresh" data-i18n-title="ui.setup.rescan" data-i18n-aria-label="ui.setup.rescan" title="Search again">↻</button></div>
+    <input id="portmanual" type="text" data-i18n-placeholder="ui.setup.port_path" placeholder="Own path, e.g. /dev/ttyUSB0 or COM3" style="margin-top:8px; display:none">
+    <p class="hint" id="porthint" data-i18n="ui.setup.port_hint">On radios with two ports CAT is the first one.</p>
+    <div class="grid2">
+      <div><label for="speed" data-i18n="ui.setup.speed">Speed (baud)</label><select id="speed"></select></div>
       <div><label for="ptt">PTT</label>
-        <select id="ptt"><option value="RIG">CAT-parancs (ajánlott)</option><option value="DTR">DTR vonal</option><option value="RTS">RTS vonal</option><option value="NONE">Nincs PTT</option></select></div>
+        <select id="ptt"><option value="RIG" data-i18n="ui.setup.ptt_cat">CAT command (recommended)</option><option value="DTR" data-i18n="ui.setup.ptt_dtr">DTR line</option><option value="RTS" data-i18n="ui.setup.ptt_rts">RTS line</option><option value="NONE" data-i18n="ui.setup.ptt_none">No PTT</option></select></div>
     </div>
     <p class="hint" id="speedhint"></p>
   </section>
 
-  <section class="panel">
-    <h2><span class="n">3</span>Hang</h2>
-    <label for="audio">A rádió USB-hangkártyája</label>
+  <section>
+    <h2><span class="n">3</span><span data-i18n="ui.setup.audio">Sound</span></h2>
+    <label for="audio" data-i18n="ui.setup.audio_card">The radio's USB sound card</label>
     <select id="audio"></select>
-    <p class="hint" id="audiohint">Általában „USB Audio CODEC” vagy „PCM2902” a neve.</p>
+    <p class="hint" id="audiohint" data-i18n="ui.setup.audio_hint">It is usually called “USB Audio CODEC” or “PCM2902”.</p>
   </section>
 
-  <section class="panel">
-    <div class="row"><button id="save" class="primary" disabled>Mentés és csatlakozás</button><span id="result"></span></div>
+  <section>
+    <div class="row"><button id="save" class="primary" disabled data-i18n="ui.setup.save">Save and connect</button><span id="result" role="status"></span></div>
   </section>
 
-  <section class="panel" id="remote" hidden>
-    <h2>Távoli elérés</h2>
+  <section id="remote" hidden>
+    <h2 data-i18n="ui.setup.remote">Remote access</h2>
     <p class="hint" id="pwstate" style="margin:0 0 10px"></p>
     <form id="pwform" hidden>
       <div class="grid2">
-        <div><label for="pw1">Új jelszó (legalább 8 karakter)</label><input id="pw1" type="password" autocomplete="new-password" required></div>
-        <div><label for="pw2">Még egyszer</label><input id="pw2" type="password" autocomplete="new-password" required></div>
+        <div><label for="pw1" data-i18n="ui.setup.new_password">New password (at least 8 characters)</label><input id="pw1" type="password" autocomplete="new-password" required></div>
+        <div><label for="pw2" data-i18n="ui.setup.again">Again</label><input id="pw2" type="password" autocomplete="new-password" required></div>
       </div>
-      <div class="row" style="margin-top:10px"><button>Jelszó mentése</button><button type="button" id="pwdel">Jelszó törlése</button><span id="pwresult"></span></div>
+      <div class="row" style="margin-top:10px"><button data-i18n="ui.setup.password_save">Save password</button><button type="button" id="pwdel" data-i18n="ui.setup.password_remove">Remove password</button><span id="pwresult" role="status"></span></div>
     </form>
   </section>
 </main>
+<script src="/i18n.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const SPEEDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 let rigs = [], chosen = null, station = {};
 
-async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error((await r.text()).trim()); return r.json(); }
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(await errorText(r)); return r.json(); }
 
 function renderRigs() {
   const q = $('#rigsearch').value.trim().toLowerCase().replace(/[\s-]/g, '');
   const list = rigs.filter(r => !q || (r.mfg + r.name + r.model).toLowerCase().replace(/[\s-]/g, '').includes(q)).slice(0, 80);
   const box = $('#rigs'); box.innerHTML = '';
   for (const r of list) {
-    const d = document.createElement('div');
-    d.innerHTML = `${r.mfg} ${r.name} <small>· ${r.model}${r.status !== 'Stable' ? ' · ' + r.status : ''}</small>`;
-    if (chosen && chosen.model === r.model) d.className = 'sel';
+    const d = document.createElement('button');
+    d.type = 'button';
+    d.setAttribute('aria-pressed', !!chosen && chosen.model === r.model);
+    const detail = document.createElement('small');
+    detail.textContent = ` · ${r.model}${r.status !== 'Stable' ? ' · ' + r.status : ''}`;
+    d.append(`${r.mfg} ${r.name}`, detail);
     d.onclick = () => choose(r);
     box.append(d);
   }
@@ -105,7 +94,8 @@ function renderRigs() {
 
 async function choose(r) {
   chosen = r; renderRigs();
-  $('#rigsel').textContent = `Kiválasztva: ${r.mfg} ${r.name} (Hamlib ${r.model})`;
+  const sel = $('#rigsel'); delete sel.dataset.i18n; // no longer "nothing selected"
+  sel.textContent = t('ui.setup.selected', { name: `${r.mfg} ${r.name}`, model: r.model });
   const noPort = r.model === 1 || r.model === 2;
   $('#port').disabled = noPort;
   let caps = {};
@@ -116,8 +106,8 @@ async function choose(r) {
   const want = station.model === r.model && station.speed ? station.speed : (caps.maxSpeed || 38400);
   sp.value = opts.includes(want) ? want : opts[opts.length - 1];
   $('#speedhint').textContent = caps.maxSpeed
-    ? `A Hamlib szerint ez a rádió ${caps.minSpeed}–${caps.maxSpeed} baudot tud. A rádió menüjében (CAT RATE) is ugyanezt állítsd be.`
-    : 'A rádió menüjében (CAT RATE) is ugyanezt állítsd be.';
+    ? t('ui.setup.speed_range', { min: caps.minSpeed, max: caps.maxSpeed })
+    : t('ui.setup.speed_menu');
   $('#save').disabled = false;
 }
 
@@ -125,7 +115,7 @@ async function loadPorts() {
   const ports = await getJSON('/api/setup/ports').catch(() => []);
   const sel = $('#port'); sel.innerHTML = '';
   for (const p of ports) sel.append(new Option(p.label, p.path));
-  sel.append(new Option('Egyéb (kézzel megadom)…', '__manual'));
+  sel.append(new Option(t('ui.setup.port_other'), '__manual'));
   if (station.device) {
     if (![...sel.options].some(o => o.value === station.device)) { sel.value = '__manual'; $('#portmanual').value = station.device; }
     else sel.value = station.device;
@@ -137,15 +127,15 @@ $('#refresh').onclick = loadPorts;
 
 async function loadAudio(available) {
   const sel = $('#audio'); sel.innerHTML = '';
-  sel.append(new Option('Nincs hang', ''));
-  sel.append(new Option('Teszthang (rádió nélküli próba)', 'test'));
-  if (!available) { $('#audiohint').textContent = 'Ez a Rigway hangkártya-támogatás nélkül készült (C-fordító nélkül fordítva).'; }
+  sel.append(new Option(t('ui.setup.no_audio'), ''));
+  sel.append(new Option(t('ui.setup.test_tone'), 'test'));
+  if (!available) { $('#audiohint').textContent = t('ui.setup.no_audio_support'); delete $('#audiohint').dataset.i18n; }
   else {
     const a = await getJSON('/api/setup/audio').catch(() => ({ capture: [] }));
     for (const n of a.capture.filter(n => !/^monitor of /i.test(n))) sel.append(new Option(n, n));
   }
   if ([...sel.options].some(o => o.value === station.audioDevice)) sel.value = station.audioDevice;
-  else if (station.audioDevice) { sel.append(new Option(station.audioDevice + ' (mentett)', station.audioDevice)); sel.value = station.audioDevice; }
+  else if (station.audioDevice) { sel.append(new Option(t('ui.setup.saved', { name: station.audioDevice }), station.audioDevice)); sel.value = station.audioDevice; }
 }
 
 $('#rigsearch').oninput = renderRigs;
@@ -154,22 +144,23 @@ $('#save').onclick = async () => {
   if (!chosen) return;
   const port = $('#port').value === '__manual' ? $('#portmanual').value.trim() : $('#port').value;
   const body = { model: chosen.model, device: (chosen.model === 1 || chosen.model === 2) ? '' : port, speed: Number($('#speed').value) || 0, pttType: $('#ptt').value, audioDevice: $('#audio').value };
-  const res = $('#result'); res.className = ''; res.textContent = 'Mentés…';
+  const res = $('#result'); res.className = ''; res.textContent = t('ui.setup.saving');
   $('#save').disabled = true;
   const r = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) { res.className = 'bad'; res.textContent = (await r.text()).trim(); $('#save').disabled = false; return; }
-  res.textContent = 'Csatlakozás a rádióhoz…';
+  if (!r.ok) { res.className = 'bad'; res.textContent = await errorText(r); $('#save').disabled = false; return; }
+  res.textContent = t('state.connecting');
   const until = Date.now() + 15000; let last = {};
   while (Date.now() < until) {
     await new Promise(ok => setTimeout(ok, 700));
     try { last = await getJSON('/api/state'); } catch { continue; }
     if (last.connected) {
-      res.className = 'ok'; res.innerHTML = `Kész, a rádió válaszol (${(last.freq / 1e6).toFixed(3)} MHz). <a href="/">Tovább a vezérlőhöz</a>`;
+      const on = document.createElement('a'); on.href = '/'; on.textContent = t('ui.setup.continue');
+      res.className = 'ok'; res.replaceChildren(t('ui.setup.answers', { freq: fmtKHz(last.freq, lang) }) + ' ', on);
       $('#save').disabled = false; return;
     }
   }
   res.className = 'bad';
-  res.textContent = 'A rádió nem válaszol' + (last.error ? ': ' + last.error : '') + '. Ellenőrizd a portot, a sebességet és a rádió CAT RATE menüjét.';
+  res.textContent = t('ui.setup.no_answer', { detail: last.error ? ': ' + tm(last.error) : '' });
   $('#save').disabled = false;
 };
 
@@ -179,32 +170,30 @@ async function loadAuth() {
   $('#remote').hidden = false;
   $('#pwform').hidden = !a.local;
   $('#pwdel').disabled = !a.passwordSet;
-  $('#pwstate').textContent = !a.local ? 'A jelszó csak a Rigwayt futtató gépen állítható.'
-    : a.passwordSet ? 'Jelszó beállítva: más gépről HTTPS-en, jelszóval érhető el a Rigway.'
-    : 'Nincs jelszó: a Rigway csak erről a gépről érhető el.';
+  $('#pwstate').textContent = t(!a.local ? 'auth.local_only' : a.passwordSet ? 'ui.setup.password_set' : 'ui.setup.password_none');
 }
 async function savePassword(password, done) {
-  const res = $('#pwresult'); res.className = ''; res.textContent = 'Mentés…';
+  const res = $('#pwresult'); res.className = ''; res.textContent = t('ui.setup.saving');
   const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
-  if (!r.ok) { res.className = 'bad'; res.textContent = (await r.text()).trim(); return; }
+  if (!r.ok) { res.className = 'bad'; res.textContent = await errorText(r); return; }
   res.className = 'ok'; res.textContent = done;
   $('#pwform').reset();
   await loadAuth();
 }
 $('#pwform').onsubmit = e => {
   e.preventDefault();
-  if ($('#pw1').value !== $('#pw2').value) { $('#pwresult').className = 'bad'; $('#pwresult').textContent = 'A két jelszó nem egyezik.'; return; }
-  savePassword($('#pw1').value, 'Jelszó mentve.');
+  if ($('#pw1').value !== $('#pw2').value) { $('#pwresult').className = 'bad'; $('#pwresult').textContent = t('ui.setup.mismatch'); return; }
+  savePassword($('#pw1').value, t('ui.setup.password_saved'));
 };
 $('#pwdel').onclick = () => {
-  if (confirm('Törlöd a jelszót? Más gépről ezután nem érhető el a Rigway.')) savePassword('', 'Jelszó törölve.');
+  if (confirm(t('ui.setup.confirm_remove'))) savePassword('', t('ui.setup.password_removed'));
 };
-loadAuth().catch(() => {});
-
 (async () => {
+  await initI18n();
+  loadAuth().catch(() => {});
   const s = await getJSON('/api/setup');
   station = s.station || {};
-  $('#intro').textContent = s.needsSetup ? 'Üdv! Három lépésben beállítjuk a rádiót. A beállítás elmentődik, legközelebb nem kell újra megadni.' : 'A mentett beállítás módosítása. Mentés után a Rigway újracsatlakozik a rádióhoz.';
+  $('#intro').textContent = t(s.needsSetup ? 'ui.setup.welcome' : 'ui.setup.change');
   if (station.pttType) $('#ptt').value = station.pttType;
   await Promise.all([loadPorts(), loadAudio(s.audioAvailable)]);
   try { rigs = await getJSON('/api/setup/rigs'); } catch (e) { $('#rigs').textContent = e.message; return; }

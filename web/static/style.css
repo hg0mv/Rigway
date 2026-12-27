@@ -1,0 +1,50 @@
+/* The look of a station log: warm paper, dark ink, one signal colour; rules
+   instead of boxes. The dark variant follows the system. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2eee4; --ink: #1d1b16; --quiet: #6b6455; --line: #cfc6b0; --track: #ddd5c0;
+  --accent: #c2410c; --on-accent: #ffffff; --onair: #8f1d14; --on-onair: #ffffff;
+  --bad: #a12a0e; --ok: #2f6b34;
+  --serif: "DejaVu Serif", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15130f; --ink: #ece5d3; --quiet: #9a9180; --line: #38332a; --track: #302b22;
+    --accent: #e8692c; --on-accent: #15130f; --onair: #b3261e; --on-onair: #ffffff;
+    --bad: #ff8a65; --ok: #7bc47f;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* also for elements given a display */
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.35; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+h1, h2 { font-family: var(--serif); margin: 0; }
+h1 { font-size: 22px; }
+h2 { font-size: 17px; margin-bottom: 10px; }
+a { color: var(--ink); }
+.top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.sp { flex: 1; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+section { padding: 14px 0; border-bottom: 1px solid var(--line); }
+section:last-of-type { border-bottom: 0; }
+.label, label.label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--quiet); }
+.note, .hint { font-size: 12px; color: var(--quiet); margin: 8px 0 0; }
+.bad { color: var(--bad); }
+.ok { color: var(--ok); }
+
+button, select, input { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 3px; padding: 6px 12px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled, input:disabled, select:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+select option { background: var(--bg); color: var(--ink); }
+input[type=text], input[type=search], input[type=password] { border-width: 0 0 1px; border-radius: 0; padding-left: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { accent-color: var(--accent); width: auto; }
+input[type=range] { accent-color: var(--accent); padding: 0; border: 0; min-width: 80px; }
+
+/* A choice in a row (band, mode, language): underlined when taken. */
+.choice, .langs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 4px 5px; }
+.choice[aria-pressed=true], .langs button[aria-pressed=true] { border-bottom-color: var(--accent); font-weight: 700; }
+.langs { display: flex; gap: 2px; }
+.langs button { font-size: 12px; }
