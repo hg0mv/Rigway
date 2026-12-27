@@ -162,6 +162,7 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 		default:
 		}
 		if c, err := net.DialTimeout("tcp", cfg.addr(), 300*time.Millisecond); err == nil {
+			warmUp(c)
 			c.Close()
 			return p, nil
 		}
@@ -170,4 +171,14 @@ func startProcess(ctx context.Context, cfg DaemonConfig) (*process, error) {
 	_ = cmd.Process.Kill()
 	<-p.done
 	return nil, msg.New("rig.no_answer", "addr", cfg.addr())
+}
+
+// warmUp waits for one answer. Hamlib's rigctld may drop connections that
+// arrive together before it has given its first. A radio that is off answers
+// with an error or not at all; neither stops the start.
+func warmUp(c net.Conn) {
+	_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+	if _, err := io.WriteString(c, "f\n"); err == nil {
+		_, _ = c.Read(make([]byte, 64))
+	}
 }
