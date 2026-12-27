@@ -48,7 +48,7 @@ A nyilvános kiadás és az internetes elérés előfeltétele.
 - [x] Verziószám a programban és a felületen
 - [ ] Próba Windowson és Raspberry Pi-n; a macOS támogatásáról döntés
 - [ ] Felhasználói útmutató: telepítés, bekötés, hibakeresés; angol README
-- [ ] A függőségek licencének ellenőrzése (GPL-3.0 kompatibilitás)
+- [x] A függőségek licencének ellenőrzése (GPL-3.0 kompatibilitás)
 - [ ] A repó átállítása nyilvánosra
 
 **Kész, ha:** egy idegen a letöltött csomaggal, segítség nélkül be tudja üzemelni.
