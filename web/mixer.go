@@ -65,7 +65,7 @@ func registerMixer(mux *http.ServeMux, m Mixer) {
 			}
 			mu.Lock()
 			if failure != "" && failure != last && r.Context().Err() == nil {
-				log.Printf("hangszintek: %v", err)
+				log.Printf("audio levels: %v", err)
 			}
 			last = failure
 			mu.Unlock()

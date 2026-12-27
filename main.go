@@ -313,19 +313,19 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		if st.AudioDevice == "test" {
 			dev = audio.NewToneDevice()
 		} else if sc, err := audio.OpenSoundCard(st.AudioDevice); err != nil {
-			log.Printf("hang: %v", err)
+			log.Printf("audio: %v", err)
 		} else {
 			dev = sc
 		}
 		if dev != nil {
 			e := audio.NewEngine(dev)
 			if err := e.Start(); err != nil {
-				log.Printf("hang: %v", err)
+				log.Printf("audio: %v", err)
 				e.Close()
 			} else {
 				eng = e
 				cleanup = append(cleanup, e.Close)
-				log.Printf("hang bekapcsolva: %s", st.AudioDevice)
+				log.Printf("audio on: %s", st.AudioDevice)
 				// Levels only for a real card, and where PipeWire's tools exist.
 				if m := mixer.New(); m != nil && st.AudioDevice != "test" {
 					extra = append(extra, web.WithMixer(m))

@@ -53,8 +53,8 @@ func (g *TCIGateway) serveWS(w http.ResponseWriter, r *http.Request) {
 	defer c.CloseNow()
 	g.Hub.setCATClients(+1)
 	defer g.Hub.setCATClients(-1)
-	log.Printf("%s csatlakozott", id)
-	defer log.Printf("%s lecsatlakozott", id)
+	log.Printf("%s connected", id)
+	defer log.Printf("%s disconnected", id)
 	defer func() {
 		if g.Hub.PTTOwner() == id {
 			log.Printf("%s disconnected while transmitting, PTT released", id)

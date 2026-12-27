@@ -38,7 +38,7 @@ func Handler(h *hub.Hub, eng *audio.Engine, st *Setup, opts ...Option) http.Hand
 	}
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("/", http.FileServer(http.FS(sub)))
-	mux.Handle("/lang/", http.StripPrefix("/lang/", http.FileServer(http.FS(msg.Files))))
+	mux.HandleFunc("GET /i18n.js", i18nScript())
 
 	registerMixer(mux, o.mixer)
 

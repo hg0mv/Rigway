@@ -189,7 +189,7 @@ $('#pwdel').onclick = () => {
   if (confirm(t('ui.setup.confirm_remove'))) savePassword('', t('ui.setup.password_removed'));
 };
 (async () => {
-  await initI18n();
+  initI18n();
   loadAuth().catch(() => {});
   const s = await getJSON('/api/setup');
   station = s.station || {};

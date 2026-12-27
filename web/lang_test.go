@@ -2,7 +2,6 @@ package web
 
 import (
 	"encoding/json"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -10,15 +9,22 @@ import (
 	"github.com/hg0mv/Rigway/msg"
 )
 
-func TestLangFiles(t *testing.T) {
-	h := mixerHandler(t)
-	for _, path := range []string{"/lang/en.json", "/lang/hu.json"} {
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		m := map[string]string{}
-		if err := json.Unmarshal(w.Body.Bytes(), &m); w.Code != http.StatusOK || err != nil || m["ptt.busy"] == "" {
-			t.Errorf("%s: %d %v", path, w.Code, err)
-		}
+// The pages' script carries both dictionaries: nothing else has to load
+// before the page can speak.
+func TestScriptCarriesDictionaries(t *testing.T) {
+	w := httptest.NewRecorder()
+	mixerHandler(t).ServeHTTP(w, httptest.NewRequest("GET", "/i18n.js", nil))
+	first, rest, _ := strings.Cut(w.Body.String(), "\n")
+	data, ok := strings.CutPrefix(first, "var builtinDictionaries = ")
+	var d map[string]map[string]string
+	if err := json.Unmarshal([]byte(strings.TrimSuffix(data, ";")), &d); !ok || err != nil {
+		t.Fatalf("%d %v %.60s", w.Code, err, first)
+	}
+	if d["en"]["ui.ptt.tx"] != "ON AIR" || d["hu"]["ui.ptt.tx"] != "ADÁS" || !strings.Contains(rest, "function initI18n") {
+		t.Errorf("content: %q %q", d["en"]["ui.ptt.tx"], d["hu"]["ui.ptt.tx"])
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/javascript") {
+		t.Errorf("type: %q", ct)
 	}
 }
 

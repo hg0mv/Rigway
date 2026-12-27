@@ -25,7 +25,7 @@ func TestNoPasswordMessageFollowsBrowserLanguage(t *testing.T) {
 // The login page needs its style and texts; nothing else is open.
 func TestPublicFilesWithoutSession(t *testing.T) {
 	h := newGuard(t, password).Wrap(ok)
-	for _, path := range []string{"/login.html", "/i18n.js", "/style.css", "/lang/en.json", "/lang/hu.json"} {
+	for _, path := range []string{"/login.html", "/i18n.js", "/style.css"} {
 		if w := serve(h, remote("GET", path)); w.Code != 200 {
 			t.Errorf("%s: %d", path, w.Code)
 		}
@@ -33,7 +33,7 @@ func TestPublicFilesWithoutSession(t *testing.T) {
 			t.Errorf("POST %s: %d", path, w.Code)
 		}
 	}
-	for _, path := range []string{"/", "/micdsp.js", "/dial.js", "/index.html", "/lang/", "/lang/../index.html", "/style.css/x"} {
+	for _, path := range []string{"/", "/micdsp.js", "/dial.js", "/index.html", "/lang/", "/lang/en.json", "/lang/../index.html", "/style.css/x"} {
 		if w := serve(h, remote("GET", path)); w.Code == 200 {
 			t.Errorf("%s: %d", path, w.Code)
 		}
@@ -42,5 +42,19 @@ func TestPublicFilesWithoutSession(t *testing.T) {
 	var m struct{ Code string }
 	if err := json.Unmarshal(w.Body.Bytes(), &m); w.Code != 401 || err != nil || m.Code != "auth.login_required" {
 		t.Errorf("api: %d %s", w.Code, w.Body)
+	}
+}
+
+// No page can translate this refusal, so it comes as words.
+func TestHTTPSOnlyRefusalIsText(t *testing.T) {
+	g := newGuard(t, password)
+	g.HTTPSPort = ""
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr, r.Host = lanPeer, "gepnev:8080"
+	r.Header.Set("Accept-Language", "hu")
+	w := httptest.NewRecorder()
+	g.Wrap(ok).ServeHTTP(w, r)
+	if w.Code != 403 || strings.TrimSpace(w.Body.String()) != "más gépről csak HTTPS-en" {
+		t.Errorf("%d %q", w.Code, w.Body)
 	}
 }

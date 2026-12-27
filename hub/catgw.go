@@ -44,8 +44,8 @@ func (g *CATGateway) handle(client net.Conn) {
 	defer backend.Close()
 	g.Hub.setCATClients(+1)
 	defer g.Hub.setCATClients(-1)
-	log.Printf("%s csatlakozott", id)
-	defer log.Printf("%s lecsatlakozott", id)
+	log.Printf("%s connected", id)
+	defer log.Printf("%s disconnected", id)
 
 	var wmu sync.Mutex // guards writes to client
 	go func() {

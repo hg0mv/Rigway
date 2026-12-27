@@ -102,3 +102,7 @@ body.onair #ptt { background: var(--onair); color: var(--on-onair); }
   body.control #ptt { width: 100%; height: 76px; border-radius: 40px; }
   body.control #msg { max-width: none; }
 }
+
+/* Long names (a serial device, a program) break instead of widening the page. */
+#warnings, .linkstate, #conntext, body.control #msg { overflow-wrap: anywhere; min-width: 0; }
+body.control #ptt small { max-width: 100%; overflow-wrap: anywhere; }

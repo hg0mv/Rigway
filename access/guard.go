@@ -41,7 +41,7 @@ type attempts struct {
 
 // public are the files of the login page: all that is served without a
 // session, matched exactly.
-var public = map[string]bool{"/login.html": true, "/i18n.js": true, "/style.css": true, "/lang/en.json": true, "/lang/hu.json": true}
+var public = map[string]bool{"/login.html": true, "/i18n.js": true, "/style.css": true}
 
 // Wrap returns next behind the guard.
 func (g *Guard) Wrap(next http.Handler) http.Handler {
@@ -183,7 +183,8 @@ func isLocal(r *http.Request) bool {
 func (g *Guard) toHTTPS(w http.ResponseWriter, r *http.Request) {
 	name := hostName(r.Host)
 	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || g.HTTPSPort == "" || name == "" {
-		msg.Write(w, http.StatusForbidden, msg.New("auth.https_only"))
+		lang := msg.Lang(r.Header.Get("Accept-Language")) // no page to translate it
+		http.Error(w, msg.Translate(lang, msg.New("auth.https_only")), http.StatusForbidden)
 		return
 	}
 	http.Redirect(w, r, "https://"+net.JoinHostPort(name, g.HTTPSPort)+r.URL.RequestURI(), http.StatusFound)

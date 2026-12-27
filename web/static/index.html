@@ -135,13 +135,15 @@ async function ptt(on) {
 const pttBtn = $('#ptt');
 pttBtn.addEventListener('pointerdown', e => { pttBtn.setPointerCapture(e.pointerId); ptt(true); });
 ['pointerup', 'pointercancel'].forEach(ev => pttBtn.addEventListener(ev, () => ptt(false)));
-document.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT' && !e.repeat) { e.preventDefault(); ptt(true); } });
-document.addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); ptt(false); } });
+// Space transmits, except where it belongs to the control in focus.
+const ownsSpace = e => e.tagName === 'INPUT' || e.tagName === 'SUMMARY';
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !ownsSpace(e.target) && !e.repeat) { e.preventDefault(); ptt(true); } });
+document.addEventListener('keyup', e => { if (e.code === 'Space') { if (e.target.tagName !== 'SUMMARY') e.preventDefault(); ptt(false); } });
 window.addEventListener('blur', () => ptt(false));
 
 function render(s) {
   state = s;
-  $('#conn').classList.toggle('on', s.connected);
+  $('#conn').classList.toggle('on', !!s.connected);
   delete $('#conntext').dataset.i18n;
   $('#conntext').textContent = s.connected ? t('ui.connected') : t('ui.disconnected') + (s.error ? ': ' + tm(s.error) : '');
   $('#cat').textContent = t('ui.cat', { n: s.catClients || 0 });
@@ -361,8 +363,10 @@ function showMicLevel({ peakDb, clipped }) {
 }
 
 function setMicGain(v) { $('#micgain').value = v; $('#micgainval').textContent = $('#micgain').value + ' dB'; }
-setMicGain(localStorage.getItem('micGain') || 0);
-$('#micgain').oninput = () => { setMicGain($('#micgain').value); localStorage.setItem('micGain', $('#micgain').value); };
+let savedGain = 0;
+try { savedGain = localStorage.getItem('micGain') || 0; } catch { /* storage is off */ }
+setMicGain(savedGain);
+$('#micgain').oninput = () => { setMicGain($('#micgain').value); try { localStorage.setItem('micGain', $('#micgain').value); } catch { /* not remembered */ } };
 $('#mic').onchange = e => { if (e.target.checked) startMic().catch(err => { msg(t('ui.mic.error', { error: err.message })); e.target.checked = false; }); else stopMic(); };
 
 const wf = $('#wf'), wctx = wf.getContext('2d');
@@ -399,14 +403,10 @@ function drawWaterfall() {
 // The sliders are folded away on a phone.
 $('#levels').open = matchMedia('(min-width: 641px)').matches;
 
-// Everything that writes text waits for the dictionary; the PTT handlers
-// above do not. A dictionary that arrives late redraws the state.
-initI18n().then(() => {
-  render(state);
-  connect();
-  pollMixer();
-  document.addEventListener('i18n', () => render(state));
-});
+initI18n();
+render(state);
+connect();
+pollMixer();
 </script>
 </body>
 </html>

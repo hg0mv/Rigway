@@ -1,5 +1,5 @@
-// The two languages of the pages. The texts are in /lang/<lang>.json, which
-// the server's messages use too. The pure parts are tested with node.
+// The two languages of the pages. The texts are those of the server's msg
+// package, which puts them in front of this file. The pure parts are tested with node.
 
 function pickLang(saved, navLang) {
   if (saved === 'hu' || saved === 'en') return saved;
@@ -51,12 +51,13 @@ function applyI18n() {
   }
 }
 
-// initI18n resolves once the dictionary has loaded or failed to load. The
-// page works either way: its own English texts stay, and loading goes on.
+// initI18n puts the page into the chosen language. The server puts the
+// dictionaries in front of this file, so there is nothing to wait for.
 function initI18n() {
   let saved = null;
   try { saved = localStorage.getItem('lang'); } catch { /* storage is off */ }
   lang = pickLang(saved, navigator.language);
+  dictionary = builtinDictionaries[lang];
   document.documentElement.lang = lang;
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.setAttribute('aria-pressed', b.dataset.lang === lang);
@@ -66,11 +67,7 @@ function initI18n() {
       location.reload(); // also ends transmitting and the sound
     };
   }
-  const load = () => fetch(`/lang/${lang}.json`)
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { dictionary = d; applyI18n(); document.dispatchEvent(new Event('i18n')); })
-    .catch(() => { setTimeout(load, 3000); });
-  return load();
+  applyI18n();
 }
 
 if (typeof module !== 'undefined') module.exports = { pickLang, translate, message, fmtKHz };

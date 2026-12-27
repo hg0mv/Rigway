@@ -6,9 +6,13 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
+
+// Hungarian words that carry no accent.
+var unaccented = regexp.MustCompile(`(?i)\b(hang|hangszintek|csatlakozott|lecsatlakozott|hiba|kapu|nincs|nem|vagy|rossz|mentett|egy)\b`)
 
 // The log, the command line and errors are English; what the user reads in
 // the browser comes from the dictionaries in msg.
@@ -24,6 +28,9 @@ func TestGoSourcesAreEnglish(t *testing.T) {
 			return err
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			if l, ok := n.(*ast.BasicLit); ok && l.Kind == token.STRING && unaccented.MatchString(l.Value) {
+				t.Errorf("%s: %s", files.Position(l.Pos()), l.Value)
+			}
 			if l, ok := n.(*ast.BasicLit); ok && l.Kind == token.STRING && strings.ContainsAny(l.Value, accented) {
 				t.Errorf("%s: %s", files.Position(l.Pos()), l.Value)
 			}

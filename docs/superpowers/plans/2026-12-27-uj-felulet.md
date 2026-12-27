@@ -17,7 +17,7 @@
 - Nyelv: magyar nyelvű böngészőben `hu`, minden másban `en`; HU/EN kapcsoló, a böngésző megjegyzi. A kapcsoló újratölti az oldalt (ez a PTT-t és a hangot is leállítja).
 - Frekvencia kHz-ben, két tizedessel: `7 093,00` (hu, nem törő szóközzel), `7,093.00` (en).
 - A napló, a parancssori súgó és a `-set-password` csak angol.
-- Belépés nélkül pontosan ezek adhatók ki: `/login.html`, `/i18n.js`, `/style.css`, `/lang/en.json`, `/lang/hu.json`.
+- Belépés nélkül pontosan ezek adhatók ki: `/login.html`, `/i18n.js` (a szótárakkal az elején), `/style.css`.
 - A CAT-, Flrig- és TCI-kapu protokollja nem változik; a PTT biztonsági viselkedése (elengedés `blur`, megszakadt folyam, oldalbezárás esetén) nem változik.
 - Kontraszt legalább WCAG AA (4,5:1) a szöveges színpárokra, mindkét változatban.
 - A tesztek nem nyúlnak a valódi rádióhoz és a rendszer hangbeállításaihoz.
