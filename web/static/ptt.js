@@ -1,7 +1,7 @@
 // Holding the PTT. While it is held the server has to keep hearing from this
 // page, or it releases the radio. Tested with node.
 
-// pttKey returns ptt(on). send(body) posts {on} or {alive: true} and resolves
+// pttKey returns ptt(on); ptt.keyed() tells whether the key is down. send(body) posts {on} or {alive: true} and resolves
 // to whether the server accepted it.
 function pttKey(send, every = 1000) {
   // keyed: the key is down and transmitting. owed: the server may think we
@@ -9,7 +9,7 @@ function pttKey(send, every = 1000) {
   // told apart by its number and ignored.
   let keyed = false, owed = false, press = 0, beats = null;
   const stop = () => { clearInterval(beats); beats = null; };
-  return async function ptt(on) {
+  async function ptt(on) {
     if (on ? keyed : !owed) return;
     const mine = ++press;
     keyed = owed = on;
@@ -20,7 +20,9 @@ function pttKey(send, every = 1000) {
     beats = setInterval(async () => {
       if (!await send({ alive: true }) && mine === press) { keyed = false; stop(); }
     }, every);
-  };
+  }
+  ptt.keyed = () => keyed;
+  return ptt;
 }
 
 if (typeof module !== 'undefined') module.exports = { pttKey };

@@ -302,7 +302,7 @@ async function startMic() {
   cap.port.onmessage = e => {
     const block = micBlock(e.data, Number($('#micgain').value));
     showMicLevel(block); // also without PTT, so the level can be set in advance
-    if (!keyed || !aws || aws.readyState !== 1) return; // audio only leaves the browser while transmitting
+    if (!ptt.keyed() || !aws || aws.readyState !== 1) return; // audio only leaves the browser while transmitting
     aws.send(block.pcm.buffer); window.rigwayStats.txFrames++;
   };
 }
