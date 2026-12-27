@@ -42,6 +42,9 @@ func (g *Guard) Wrap(next http.Handler) http.Handler {
 }
 
 func (g *Guard) serve(w http.ResponseWriter, r *http.Request, next http.Handler) {
+	// No page may frame the interface and collect clicks meant for itself.
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 	// A browser says where a request comes from: only our own pages may
 	// send one, even from this machine.
 	if origin := r.Header.Get("Origin"); origin != "" && !sameOrigin(origin, r.Host) {

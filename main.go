@@ -56,7 +56,7 @@ func main() {
 		certDir  = flag.String("cert-dir", defaultCertDir(), "a saját aláírású tanúsítvány helye")
 	)
 	flag.StringVar(&o.backend, "backend", "", "meglévő rigctld címe (pl. 127.0.0.1:4532); ha megadod, nem indul saját")
-	flag.IntVar(&o.intPort, "internal-port", 4534, "a saját rigctld belső portja")
+	flag.IntVar(&o.intPort, "internal-port", 0, "a saját rigctld belső portja (0 = olyan szabad port, amelyet a böngészők nem érnek el)")
 	flag.StringVar(&o.catAddr, "cat", ":4532", "CAT-kapu címe (rigctld-kompatibilis)")
 	flag.StringVar(&o.flrigAddr, "flrig", ":12345", "Flrig-kapu címe (XML-RPC, fldigi és a Hamlib FLRig modellje); üres = kikapcsolva")
 	flag.StringVar(&o.tciAddr, "tci", ":50001", "TCI-kapu címe (WebSocket, JTDX, MSHV, Log4OM); üres = kikapcsolva")
@@ -231,14 +231,18 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 		if ptt == "" {
 			ptt = "RIG"
 		}
-		d, err := rig.StartDaemon(rctx, rig.DaemonConfig{
-			Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: o.intPort,
-			OnRestart: func() {
-				if h := radio.Load(); h != nil {
-					h.RadioRestarted()
-				}
-			},
-		})
+		port, err := internalPort(o.intPort)
+		var d *rig.Daemon
+		if err == nil {
+			d, err = rig.StartDaemon(rctx, rig.DaemonConfig{
+				Binary: o.rigctl, Model: st.Model, Device: st.Device, Speed: st.Speed, PTTType: ptt, Port: port,
+				OnRestart: func() {
+					if h := radio.Load(); h != nil {
+						h.RadioRestarted()
+					}
+				},
+			})
+		}
 		if err != nil {
 			// Keep the UI up so the wizard can fix the settings.
 			log.Printf("rádió: %v", err)
@@ -320,6 +324,19 @@ func station(ctx context.Context, o options, st config.Station, current *handler
 
 	current.Store(web.Handler(h, eng, wiz))
 	<-rctx.Done()
+}
+
+// internalPort picks the port of our own rigctld. It takes commands from
+// anyone who connects, also from a web page's POST, and it cannot ask for a
+// password, so by default it gets a port browsers refuse to use.
+func internalPort(chosen int) (int, error) {
+	if chosen == 0 {
+		return access.PrivatePort()
+	}
+	if !access.BrowserBlocked(chosen) {
+		log.Printf("FIGYELEM: a %d belső portot egy ezen a gépen megnyitott weboldal is eléri, és adásba kapcsolhatja a rádiót", chosen)
+	}
+	return chosen, nil
 }
 
 // rigName is the radio's name from Hamlib's list, for the gateways that

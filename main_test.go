@@ -47,3 +47,11 @@ func TestSetPasswordFlag(t *testing.T) {
 		t.Error("a jelszófájl megmaradt")
 	}
 }
+
+// Without -internal-port our rigctld must land where no web page reaches it.
+func TestDefaultInternalPortIsNotReachableFromBrowsers(t *testing.T) {
+	p, err := internalPort(0)
+	if err != nil || !access.BrowserBlocked(p) {
+		t.Fatalf("belső port: %d, %v", p, err)
+	}
+}

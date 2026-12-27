@@ -106,7 +106,8 @@ Ha ugyanezen a gépen fordított proxyt futtatsz a Rigway elé, a kérések hely
 | `-device` | – | soros eszköz (Windows: `COM3`) |
 | `-speed` | 0 | soros sebesség |
 | `-ptt-type` | RIG | PTT módja: RIG (CAT), DTR, RTS, NONE |
-| `-backend` | – | meglévő rigctld címe; ekkor nem indul saját |
+| `-backend` | – | meglévő rigctld címe; ekkor nem indul saját. Figyelem: a rigctld-hez egy ezen a gépen megnyitott weboldal is küldhet parancsot, ha a portját a böngésző nem tiltja |
+| `-internal-port` | 0 | a saját rigctld portja; 0 = olyan port, amelyre a böngészők nem csatlakoznak. Más értéknél weboldal is elérheti |
 | `-cat` | :4532 | CAT-kapu címe |
 | `-flrig` | :12345 | Flrig-kapu címe; üres = ki |
 | `-tci` | :50001 | TCI-kapu címe; üres = ki |

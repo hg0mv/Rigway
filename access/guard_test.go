@@ -263,3 +263,15 @@ func TestPasswordChangeCutsOpenRequest(t *testing.T) {
 		t.Fatal("a nyitott kérés nem szakadt meg")
 	}
 }
+
+// A foreign page must not put the interface in a frame: a click meant for
+// that page would land on PTT, and the framed page's own requests pass the
+// origin check.
+func TestNoFraming(t *testing.T) {
+	for _, q := range []req{local("GET", "/"), remote("GET", "/login.html"), remote("GET", "/")} {
+		h := serve(newGuard(t, password).Wrap(ok), q).Header()
+		if h.Get("X-Frame-Options") != "DENY" || h.Get("Content-Security-Policy") != "frame-ancestors 'none'" {
+			t.Errorf("%s %s: keretbe tehető", q.from, q.path)
+		}
+	}
+}
