@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Rigway</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="control">
+<main>
+  <header class="top">
+    <h1>Rigway</h1><span class="sp"></span>
+    <span class="linkstate label"><span id="conn" class="dot"></span><span id="conntext" data-i18n="ui.disconnected">No connection</span></span>
+    <span id="cat" class="label"></span>
+    <span class="langs"><button type="button" data-lang="hu">HU</button><button type="button" data-lang="en">EN</button></span>
+  </header>
+
+  <section id="link">
+    <div id="remotemsg" role="status"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="again" class="primary" data-i18n="ui.remote.again" hidden>Connect again</button></div>
+  </section>
+
+  <!-- controls -->
+  <section>
+    <div class="dialhead">
+      <div class="readout">
+        <div class="label" id="modeline">–</div>
+        <div class="freq" id="freq">–</div>
+        <div class="label">kHz</div>
+      </div>
+      <div id="pttbar">
+        <button id="ptt"><b id="pttmain">PTT</b><small id="pttsub" data-i18n="ui.ptt.hold">hold down (or space)</small></button>
+        <div id="msg" role="status"></div>
+      </div>
+    </div>
+    <div class="dial" id="dial" aria-hidden="true"></div>
+    <div class="row tune">
+      <button data-step="-1000">−1 kHz</button>
+      <button data-step="-s" data-i18n-aria-label="ui.tune.down" aria-label="Down one step">−</button>
+      <select id="step" data-i18n-aria-label="ui.tune.step" aria-label="Step">
+        <option value="10">10 Hz</option><option value="100" selected>100 Hz</option>
+        <option value="1000">1 kHz</option><option value="5000">5 kHz</option><option value="10000">10 kHz</option>
+      </select>
+      <button data-step="s" data-i18n-aria-label="ui.tune.up" aria-label="Up one step">+</button>
+      <button data-step="1000">+1 kHz</button>
+      <span class="sp"></span>
+      <input id="khz" type="text" inputmode="decimal" data-i18n-placeholder="ui.tune.khz" placeholder="type kHz">
+      <button id="go" data-i18n="ui.tune.go">Go</button>
+    </div>
+    <p class="note" data-i18n="ui.tune.wheel">The mouse wheel over the frequency tunes by the chosen step.</p>
+  </section>
+
+  <section>
+    <div class="pick"><span class="label" data-i18n="ui.band">Band</span><div class="choices" id="bands"></div></div>
+    <div class="pick"><span class="label" data-i18n="ui.mode">Mode</span><div class="choices" id="modes"></div></div>
+  </section>
+
+  <section>
+    <div class="meterline"><span class="label" data-i18n="ui.smeter">S-meter</span><div class="bar"><div id="smeter"></div></div><b id="sval"></b></div>
+    <div class="meterscale" id="mscale"></div>
+  </section>
+
+  <!-- /controls -->
+
+  <p class="note" data-i18n="ui.remote.no_sound">Sound does not come over the internet yet.</p>
+  <p class="note"><button type="button" id="forget" data-i18n="ui.remote.forget" hidden>Forget this pairing</button></p>
+  <footer class="note"><a href="privacy.html" data-i18n="ui.remote.privacy">Privacy</a> <span id="version"></span></footer>
+</main>
+<script src="i18n.js"></script>
+<script src="dial.js"></script>
+<script src="ptt.js"></script>
+<script src="control.js"></script>
+<script src="pairing.js"></script>
+<script src="remote.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+initI18n();
+
+// Reading localStorage throws where the browser forbids it.
+const storage = { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) };
+const secret = takeSecret(location, storage, history);
+let link = null, me = '', show = () => {}, report = () => {}, last = {};
+
+const { ptt } = startControls({
+  me: () => me,
+  onState: cb => { show = s => { last = s; cb(s); }; },
+  onError: cb => { report = cb; },
+  send: async command => !!link && link.send(command),
+});
+
+function status(text, bad) {
+  $('#link').hidden = !text;
+  $('#remotemsg').textContent = text;
+  $('#remotemsg').className = bad ? 'bad' : '';
+}
+const lost = error => { $('#ptt').disabled = true; show({ ...last, connected: false, ptt: false, pttOwner: '', strength: undefined, error }); };
+
+function connect() {
+  if (link) link.close();
+  $('#again').hidden = true;
+  status(t('ui.remote.connecting'));
+  lost();
+  link = dial({
+    secret, fetch: window.fetch.bind(window), RTCPeerConnection: window.RTCPeerConnection,
+    pairing: { station, offerMAC, answerMAC },
+    on: {
+      hello: h => { me = h.you; status(''); $('#ptt').disabled = false; $('#version').textContent = 'Rigway ' + h.version; },
+      state: s => show(s),
+      error: e => report(tm(e)),
+      unsteady: () => ptt(false),
+      fail: (key, args) => {
+        link = null;
+        ptt(false);
+        status(t(key, args), true);
+        $('#again').hidden = false;
+        lost();
+      },
+    },
+  });
+}
+
+// Leaving the page or putting the phone away ends transmitting.
+document.addEventListener('visibilitychange', () => { if (document.hidden) ptt(false); else if (secret && !link) connect(); });
+window.addEventListener('pagehide', () => { ptt(false); if (link) { link.close(); link = null; } });
+window.addEventListener('pageshow', e => { if (e.persisted && secret) connect(); });
+
+$('#again').onclick = connect;
+$('#forget').hidden = !secret;
+$('#forget').onclick = () => {
+  if (!confirm(t('ui.remote.confirm_forget'))) return;
+  if (link) link.close();
+  try { storage.removeItem(SECRET_KEY); } catch { /* nothing was kept */ }
+  location.reload();
+};
+// A pairing link opened in a tab that already shows the page.
+window.addEventListener('hashchange', () => location.reload());
+
+if (secret) connect();
+else { lost(); status(t('ui.remote.not_paired'), true); }
+</script>
+</body>
+</html>

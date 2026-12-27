@@ -39,7 +39,7 @@ jobs:
       - name: Race detector
         run: go test -count=1 -race . ./access ./hub ./remote ./rig ./web
       - name: Browser code
-        run: node --test web/*.test.js
+        run: node --test web/*.test.js site/*.test.js
       - name: Windows build
         run: |
           sudo apt-get install -y gcc-mingw-w64-x86-64

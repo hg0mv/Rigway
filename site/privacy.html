@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Rigway – adatkezelés / privacy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top"><h1>Rigway</h1><span class="sp"></span><a href="./">← vissza / back</a></header>
+
+  <section>
+    <h2>Adatkezelési tájékoztató</h2>
+    <p><b>Ki üzemelteti.</b> A hg0mv.hu címen elérhető jelző szervert és telefonos oldalt HG0MV üzemelteti (kapcsolat: qsl@hg0mv.hu). Ha a Rigwayben más szervercímet állítottak be, azt annak a gazdája üzemelteti.</p>
+    <p><b>Mire való.</b> Az oldal és a mellette futó kis program csak abban segít, hogy a telefonod és a Rigwayed egymásra találjon. A rádió vezérlése a két készülék között, titkosítva megy, a tárhelyen nem halad át.</p>
+    <p><b>Mit lát a tárhely.</b></p>
+    <ul>
+      <li>A telefon és a Rigway IP-címét és a kérések idejét.</li>
+      <li>Egy azonosítót, amely a párosítási titokból készül, de abból a titok nem állítható vissza. Magát a titkot a tárhely nem kapja meg.</li>
+      <li>A kapcsolatfelvétel adatait: mindkét készülék hálózati címeit és a titkosítás ujjlenyomatait. Ezeket a másik fél átvételekor törli, át nem vett üzenetet legkésőbb 60 másodperc után, a következő kéréskor.</li>
+      <li>A kérések korlátozásához az IP-cím naponta változó kivonatát, percenkénti számlálóval, néhány percig.</li>
+      <li>A tárhelyszolgáltató a saját szabályai szerint webszerver-naplót vezet (IP-cím, idő, a kért cím).</li>
+    </ul>
+    <p><b>Mások.</b> A kapcsolat felépítéséhez a készülékek a Google nyilvános STUN-szerverét (stun.l.google.com) kérdezik meg, amely így látja az IP-címedet.</p>
+    <p><b>A telefonodon.</b> A böngésző megjegyzi a párosítási titkot és a választott nyelvet. Sütit az oldal nem használ. A párosítás az oldalon törölhető, a Rigwayben pedig visszavonható.</p>
+    <p><b>Amit tudni kell.</b> A telefonos oldal kódját a tárhely adja: aki a tárhelyet feltöri, a kódot is kicserélheti.</p>
+  </section>
+
+  <section lang="en">
+    <h2>Privacy</h2>
+    <p><b>Who runs it.</b> The signalling server and phone page at hg0mv.hu are run by HG0MV (contact: qsl@hg0mv.hu). If another server address was set in Rigway, its owner runs that one.</p>
+    <p><b>What it is for.</b> The page and the small program beside it only help your phone and your Rigway find each other. Control of the radio goes between the two, encrypted, and does not pass through the hosting.</p>
+    <p><b>What the hosting sees.</b></p>
+    <ul>
+      <li>The IP addresses of the phone and of Rigway, and the times of their requests.</li>
+      <li>An identifier made from the pairing secret, from which the secret cannot be recovered. The secret itself never reaches the hosting.</li>
+      <li>The connection setup data: the network addresses of both devices and the fingerprints of the encryption. They are deleted when the other side takes them; what is not taken, after 60 seconds at the next request.</li>
+      <li>To limit requests, a hash of the IP address that changes daily, with a per-minute counter, for a few minutes.</li>
+      <li>The hosting provider keeps web server logs by its own rules (IP address, time, requested address).</li>
+    </ul>
+    <p><b>Others.</b> To set up the connection the devices ask Google's public STUN server (stun.l.google.com), which thereby sees your IP address.</p>
+    <p><b>On your phone.</b> The browser remembers the pairing secret and the chosen language. The page uses no cookies. The pairing can be removed on the page, and revoked in Rigway.</p>
+    <p><b>Worth knowing.</b> The hosting delivers the code of the phone page: whoever breaks into the hosting can replace that code.</p>
+  </section>
+</main>
+</body>
+</html>
