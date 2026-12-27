@@ -49,6 +49,7 @@ func main() {
 		audioDev = flag.String("audio-device", "", "hangeszköz nevének része, pl. PCM2902; \"test\" = teszthang")
 		listAud  = flag.Bool("list-audio", false, "hangeszközök listázása és kilépés")
 		cfgPath  = flag.String("config", config.DefaultPath(), "a beállításfájl helye")
+		setPw    = flag.Bool("set-password", false, "a távoli elérés jelszavának beállítása és kilépés (a -config mellé kerül)")
 		o        options
 		httpAddr = flag.String("http", ":8080", "webes felület címe")
 		httpsAdr = flag.String("https", ":8443", "HTTPS cím (a mikrofonhoz kell, ha nem localhostról nyitod); üres = kikapcsolva")
@@ -68,6 +69,14 @@ func main() {
 
 	if *listAud {
 		listAudio()
+		return
+	}
+
+	store := access.OpenStore(authPath(o.configPath))
+	if *setPw {
+		if err := setPassword(store); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 
@@ -103,14 +112,20 @@ func main() {
 	front := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		current.Load().ServeHTTP(w, r)
 	})
-	srv := &http.Server{Addr: *httpAddr, Handler: front, ReadHeaderTimeout: 5 * time.Second}
+	// This machine gets in freely; others need HTTPS and a password.
+	guard := &access.Guard{Store: store}
+	if *httpsAdr != "" {
+		_, guard.HTTPSPort, _ = net.SplitHostPort(*httpsAdr)
+	}
+	handler := guard.Wrap(front)
+	srv := &http.Server{Addr: *httpAddr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	var tlsSrv *http.Server
 	if *httpsAdr != "" {
 		cert, err := web.LoadOrCreateCert(*certDir)
 		if err != nil {
 			log.Fatalf("tanúsítvány: %v", err)
 		}
-		tlsSrv = &http.Server{Addr: *httpsAdr, Handler: front, ReadHeaderTimeout: 5 * time.Second,
+		tlsSrv = &http.Server{Addr: *httpsAdr, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 			TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
 		go func() {
 			if err := tlsSrv.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
@@ -126,6 +141,9 @@ func main() {
 	}()
 	if _, p, err := net.SplitHostPort(*httpAddr); err == nil {
 		log.Printf("webes felület: http://localhost:%s", p)
+	}
+	if !store.Enabled() {
+		log.Printf("más gépről a webes felület nem érhető el, amíg nincs jelszó (Beállítás oldal vagy -set-password)")
 	}
 
 	for ctx.Err() == nil {
